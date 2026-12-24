@@ -25,8 +25,8 @@ jobs:
           python3 -m pip install --quiet aqtinstall
           # The Mac build of Qt provides the tools (shader and QML compilers) the iOS build runs.
           python3 -m aqt install-qt mac desktop 6.12.1 clang_64 -O "$HOME/Qt" -m qtshadertools qtimageformats
-          python3 -m aqt install-qt mac ios 6.12.1 ios -O "$HOME/Qt" -m qtshadertools qtimageformats \
-            || python3 -m aqt install-qt all_os ios 6.12.1 ios -O "$HOME/Qt" -m qtshadertools qtimageformats
+          command -v 7zz || command -v 7z || brew install sevenzip
+          python3 tools/setup_qt_ios.py "$HOME/Qt"
           ls "$HOME/Qt/6.12.1"
 
       - name: Cached FFmpeg

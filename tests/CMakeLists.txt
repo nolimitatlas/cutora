@@ -11,6 +11,10 @@ cutora_test(tst_model cutora_model)
 cutora_test(tst_edit cutora_model)
 
 cutora_test(tst_media cutora_engine)
+cutora_test(tst_render cutora_engine)
+cutora_test(tst_audio cutora_engine)
 
 set(FIXTURES ${CMAKE_BINARY_DIR}/fixtures)
-target_compile_definitions(tst_media PRIVATE CUTORA_FIXTURES="${FIXTURES}")
+foreach(t tst_media tst_render tst_audio)
+  target_compile_definitions(${t} PRIVATE CUTORA_FIXTURES="${FIXTURES}" CUTORA_OUT="${CMAKE_BINARY_DIR}")
+endforeach()

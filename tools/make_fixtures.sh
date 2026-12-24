@@ -27,4 +27,9 @@ ff -i "$OUT/tone.mp3" -c:a pcm_f32le "$OUT/tone_mp3.wav" &
 printf 'not a video' > "$OUT/broken.mp4"
 wait
 ff -display_rotation 90 -i "$OUT/corner.mp4" -c copy "$OUT/rotated.mp4"
+ff -i "$OUT/rotated.mp4" -frames:v 1 "$OUT/rotated_ref.png"
+# A colourful picture for judging effects by eye and for comparing before and after.
+ff -f lavfi -i "gradients=s=960x540:c0=0x10182a:c1=0xf08a4b:c2=0x4bb8f0:c3=0xf4e4c0:nb_colors=4:x0=0:y0=0:x1=960:y1=540:d=0.04,drawbox=x=330:y=150:w=300:h=260:color=0xc83c50:t=fill,drawbox=x=420:y=210:w=120:h=120:color=0xffffff:t=fill,drawgrid=w=96:h=108:t=2:c=0x00000060" -frames:v 1 "$OUT/scene_a.png" &
+ff -f lavfi -i "testsrc2=s=960x540:d=0.04" -frames:v 1 "$OUT/scene_b.png" &
+wait
 touch "$OUT/.done"

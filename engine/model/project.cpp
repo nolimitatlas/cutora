@@ -480,7 +480,8 @@ QJsonObject clipToJson(const Clip &c)
     w.put("animOut", animToJson(c.animOut));
     w.put("animLoop", animToJson(c.animLoop));
     if (!c.transition.type.isEmpty())
-        w.o["transition"] = QJsonObject{{"type", c.transition.type}, {"duration", c.transition.duration}};
+        w.o["transition"] = QJsonObject{{"type", c.transition.type}, {"duration", c.transition.duration},
+                                        {"params", paramsToJson(c.transition.params)}, {"colors", stringsToJson(c.transition.colors)}};
     return w.o;
 }
 
@@ -505,6 +506,8 @@ Clip clipFromJson(const QJsonObject &o)
     const QJsonObject tr = o["transition"].toObject();
     c.transition.type = tr["type"].toString();
     c.transition.duration = tr["duration"].toInteger(kSecond / 2);
+    c.transition.params = paramsFromJson(tr["params"].toObject());
+    c.transition.colors = stringsFromJson(tr["colors"].toObject());
     if (c.id.isEmpty())
         c.id = newId();
     return c;

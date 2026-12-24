@@ -1,0 +1,1966 @@
+{
+ "version": 1,
+ "effects": [
+  {
+   "id": "blur",
+   "label": "Blur",
+   "category": "Blur",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "passes": 2
+  },
+  {
+   "id": "directional_blur",
+   "label": "Directional blur",
+   "category": "Blur",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "angle",
+     "label": "Direction",
+     "min": -180,
+     "max": 180,
+     "default": 0,
+     "scale": 1,
+     "unit": "°"
+    }
+   ]
+  },
+  {
+   "id": "zoom_blur",
+   "label": "Zoom blur",
+   "category": "Blur",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "x",
+     "label": "Centre X",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "y",
+     "label": "Centre Y",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "spin_blur",
+   "label": "Spin blur",
+   "category": "Blur",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "tilt_shift",
+   "label": "Tilt shift",
+   "category": "Blur",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "position",
+     "label": "Focus position",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "range",
+     "label": "Focus size",
+     "min": 0,
+     "max": 1,
+     "default": 0.3,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "passes": 2
+  },
+  {
+   "id": "mosaic",
+   "label": "Mosaic",
+   "category": "Blur",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.3,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "shake",
+   "label": "Camera shake",
+   "category": "Motion",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    },
+    {
+     "id": "rotation",
+     "label": "Rotation",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "blur",
+     "label": "Motion blur",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "beat_zoom",
+   "label": "Beat zoom",
+   "category": "Motion",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "rate",
+     "label": "Beats per minute",
+     "min": 30,
+     "max": 240,
+     "default": 120,
+     "scale": 1,
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "id": "swing",
+   "label": "Swing",
+   "category": "Motion",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    }
+   ]
+  },
+  {
+   "id": "bounce",
+   "label": "Bounce",
+   "category": "Motion",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    }
+   ]
+  },
+  {
+   "id": "impact",
+   "label": "Impact",
+   "category": "Motion",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "rate",
+     "label": "Hits per minute",
+     "min": 20,
+     "max": 240,
+     "default": 60,
+     "scale": 1,
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "id": "speed_lines",
+   "label": "Speed lines",
+   "category": "Motion",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    },
+    {
+     "id": "size",
+     "label": "Clear centre",
+     "min": 0,
+     "max": 1,
+     "default": 0.45,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour",
+     "default": "#ffffffff"
+    }
+   ]
+  },
+  {
+   "id": "glow",
+   "label": "Glow",
+   "category": "Light",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "threshold",
+     "label": "Threshold",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "radius",
+     "label": "Radius",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Tint",
+     "default": "#ffffffff"
+    }
+   ],
+   "passes": 4,
+   "passScale": [
+    0.25,
+    0.25,
+    0.25,
+    1
+   ]
+  },
+  {
+   "id": "dreamy",
+   "label": "Dreamy",
+   "category": "Light",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "passes": 3,
+   "passScale": [
+    0.25,
+    0.25,
+    1
+   ]
+  },
+  {
+   "id": "flash",
+   "label": "Flash",
+   "category": "Light",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.7,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "rate",
+     "label": "Flashes per minute",
+     "min": 10,
+     "max": 300,
+     "default": 60,
+     "scale": 1,
+     "unit": ""
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour",
+     "default": "#ffffffff"
+    }
+   ]
+  },
+  {
+   "id": "strobe",
+   "label": "Strobe",
+   "category": "Light",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.8,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "rate",
+     "label": "Flashes per second",
+     "min": 1,
+     "max": 12,
+     "default": 6,
+     "scale": 1,
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "id": "light_leak",
+   "label": "Light leak",
+   "category": "Light",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour 1",
+     "default": "#ffff6a1f"
+    },
+    {
+     "id": "color2",
+     "label": "Colour 2",
+     "default": "#ffffc04a"
+    }
+   ]
+  },
+  {
+   "id": "lens_flare",
+   "label": "Lens flare",
+   "category": "Light",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "x",
+     "label": "Position X",
+     "min": 0,
+     "max": 1,
+     "default": 0.75,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "y",
+     "label": "Position Y",
+     "min": 0,
+     "max": 1,
+     "default": 0.25,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour",
+     "default": "#ffffe0b0"
+    }
+   ]
+  },
+  {
+   "id": "anamorphic",
+   "label": "Anamorphic streaks",
+   "category": "Light",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "threshold",
+     "label": "Threshold",
+     "min": 0,
+     "max": 1,
+     "default": 0.7,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour",
+     "default": "#ff4a90ff"
+    }
+   ],
+   "passes": 3,
+   "passScale": [
+    0.25,
+    0.25,
+    1
+   ]
+  },
+  {
+   "id": "neon",
+   "label": "Neon edges",
+   "category": "Light",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.8,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "mix",
+     "label": "Original picture",
+     "min": 0,
+     "max": 1,
+     "default": 0.25,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour 1",
+     "default": "#ffff2bd6"
+    },
+    {
+     "id": "color2",
+     "label": "Colour 2",
+     "default": "#ff18e0ff"
+    }
+   ]
+  },
+  {
+   "id": "rgb_split",
+   "label": "RGB split",
+   "category": "Glitch",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "angle",
+     "label": "Direction",
+     "min": -180,
+     "max": 180,
+     "default": 0,
+     "scale": 1,
+     "unit": "°"
+    },
+    {
+     "id": "wobble",
+     "label": "Movement",
+     "min": 0,
+     "max": 1,
+     "default": 0.3,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "glitch",
+   "label": "Digital glitch",
+   "category": "Glitch",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    },
+    {
+     "id": "size",
+     "label": "Block size",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "vhs",
+   "label": "VHS",
+   "category": "Glitch",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "noise",
+     "label": "Noise",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "bleed",
+     "label": "Colour bleed",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "scanlines",
+   "label": "CRT screen",
+   "category": "Glitch",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "curve",
+     "label": "Curvature",
+     "min": 0,
+     "max": 1,
+     "default": 0.3,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "signal_loss",
+   "label": "Signal loss",
+   "category": "Glitch",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    }
+   ]
+  },
+  {
+   "id": "film_grain",
+   "label": "Film grain",
+   "category": "Retro",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "size",
+     "label": "Grain size",
+     "min": 0.5,
+     "max": 4,
+     "default": 1.5,
+     "scale": 1,
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "id": "old_film",
+   "label": "Old film",
+   "category": "Retro",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.8,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "dirt",
+     "label": "Dust and scratches",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "tone",
+     "label": "Sepia",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "halftone",
+   "label": "Halftone",
+   "category": "Retro",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 1,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "size",
+     "label": "Dot size",
+     "min": 0,
+     "max": 1,
+     "default": 0.35,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "posterize",
+   "label": "Posterise",
+   "category": "Retro",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 1,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "levels",
+     "label": "Levels",
+     "min": 2,
+     "max": 16,
+     "default": 5,
+     "scale": 1,
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "id": "duotone",
+   "label": "Duotone",
+   "category": "Retro",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 1,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Shadows",
+     "default": "#ff2a0a5e"
+    },
+    {
+     "id": "color2",
+     "label": "Highlights",
+     "default": "#ffffb36b"
+    }
+   ]
+  },
+  {
+   "id": "invert",
+   "label": "Negative",
+   "category": "Retro",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 1,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "fisheye",
+   "label": "Lens distortion",
+   "category": "Lens",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Bulge / pinch",
+     "min": -1,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "zoom",
+     "label": "Zoom",
+     "min": 0.5,
+     "max": 2,
+     "default": 1.1,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "chromatic",
+   "label": "Chromatic aberration",
+   "category": "Lens",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "mirror",
+   "label": "Mirror",
+   "category": "Lens",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "mode",
+     "label": "Axis (0 side, 1 top, 2 both)",
+     "min": 0,
+     "max": 2,
+     "default": 0,
+     "scale": 1,
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "id": "kaleidoscope",
+   "label": "Kaleidoscope",
+   "category": "Lens",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "sides",
+     "label": "Segments",
+     "min": 2,
+     "max": 16,
+     "default": 6,
+     "scale": 1,
+     "unit": ""
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    }
+   ]
+  },
+  {
+   "id": "ripple",
+   "label": "Ripple",
+   "category": "Lens",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    },
+    {
+     "id": "size",
+     "label": "Wave size",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "wave",
+   "label": "Wave",
+   "category": "Lens",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    },
+    {
+     "id": "size",
+     "label": "Wave size",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "swirl",
+   "label": "Swirl",
+   "category": "Lens",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Twist",
+     "min": -1,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "radius",
+     "label": "Radius",
+     "min": 0.05,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "prism",
+   "label": "Prism",
+   "category": "Lens",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "copies",
+     "label": "Spread",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "snow",
+   "label": "Snow",
+   "category": "Particles",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    },
+    {
+     "id": "size",
+     "label": "Size",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "rain",
+   "label": "Rain",
+   "category": "Particles",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    }
+   ]
+  },
+  {
+   "id": "sparkles",
+   "label": "Sparkles",
+   "category": "Particles",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    },
+    {
+     "id": "size",
+     "label": "Size",
+     "min": 0,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour",
+     "default": "#fffff2c4"
+    }
+   ]
+  },
+  {
+   "id": "bokeh",
+   "label": "Bokeh lights",
+   "category": "Particles",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    },
+    {
+     "id": "size",
+     "label": "Size",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour 1",
+     "default": "#ffffb347"
+    },
+    {
+     "id": "color2",
+     "label": "Colour 2",
+     "default": "#ffff5f7e"
+    }
+   ]
+  },
+  {
+   "id": "confetti",
+   "label": "Confetti",
+   "category": "Particles",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    }
+   ]
+  },
+  {
+   "id": "fog",
+   "label": "Fog",
+   "category": "Particles",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "speed",
+     "label": "Speed",
+     "min": 0.1,
+     "max": 4,
+     "default": 1,
+     "scale": 1,
+     "unit": "x"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour",
+     "default": "#ffdfe6ee"
+    }
+   ]
+  },
+  {
+   "id": "letterbox",
+   "label": "Cinema bars",
+   "category": "Cinematic",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "ratio",
+     "label": "Picture ratio",
+     "min": 1.4,
+     "max": 3,
+     "default": 2.35,
+     "scale": 1,
+     "unit": ":1"
+    },
+    {
+     "id": "open",
+     "label": "Open in",
+     "min": 0,
+     "max": 3,
+     "default": 0,
+     "scale": 1,
+     "unit": "s"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour",
+     "default": "#ff000000"
+    }
+   ]
+  },
+  {
+   "id": "focus_pull",
+   "label": "Focus pull",
+   "category": "Cinematic",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "time",
+     "label": "Duration",
+     "min": 0.1,
+     "max": 5,
+     "default": 1,
+     "scale": 1,
+     "unit": "s"
+    }
+   ],
+   "passes": 2
+  },
+  {
+   "id": "slow_zoom",
+   "label": "Slow zoom",
+   "category": "Cinematic",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Zoom in / out",
+     "min": -1,
+     "max": 1,
+     "default": 0.4,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "fade_black",
+   "label": "Fade from and to black",
+   "category": "Cinematic",
+   "kind": "effect",
+   "params": [
+    {
+     "id": "in",
+     "label": "Fade in",
+     "min": 0,
+     "max": 5,
+     "default": 0.7,
+     "scale": 1,
+     "unit": "s"
+    },
+    {
+     "id": "out",
+     "label": "Fade out",
+     "min": 0,
+     "max": 5,
+     "default": 0.7,
+     "scale": 1,
+     "unit": "s"
+    }
+   ]
+  },
+  {
+   "id": "fade",
+   "label": "Dissolve",
+   "category": "Basic",
+   "kind": "transition",
+   "params": []
+  },
+  {
+   "id": "fade_color",
+   "label": "Fade through colour",
+   "category": "Basic",
+   "kind": "transition",
+   "params": [],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour",
+     "default": "#ff000000"
+    }
+   ]
+  },
+  {
+   "id": "flash_white",
+   "label": "Flash",
+   "category": "Light",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Brightness",
+     "min": 0,
+     "max": 3,
+     "default": 1.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "noise_dissolve",
+   "label": "Ink dissolve",
+   "category": "Basic",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "size",
+     "label": "Size",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "soft",
+     "label": "Softness",
+     "min": 0,
+     "max": 1,
+     "default": 0.2,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "slide",
+   "label": "Slide over",
+   "category": "Slide",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "angle",
+     "label": "Direction",
+     "min": -180,
+     "max": 180,
+     "default": 0,
+     "scale": 1,
+     "unit": "°"
+    }
+   ]
+  },
+  {
+   "id": "push",
+   "label": "Push",
+   "category": "Slide",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "angle",
+     "label": "Direction",
+     "min": -180,
+     "max": 180,
+     "default": 0,
+     "scale": 1,
+     "unit": "°"
+    }
+   ]
+  },
+  {
+   "id": "whip",
+   "label": "Whip pan",
+   "category": "Camera",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "angle",
+     "label": "Direction",
+     "min": -180,
+     "max": 180,
+     "default": 0,
+     "scale": 1,
+     "unit": "°"
+    },
+    {
+     "id": "blur",
+     "label": "Blur",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "wipe",
+   "label": "Wipe",
+   "category": "Wipe",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "angle",
+     "label": "Direction",
+     "min": -180,
+     "max": 180,
+     "default": 0,
+     "scale": 1,
+     "unit": "°"
+    },
+    {
+     "id": "soft",
+     "label": "Softness",
+     "min": 0,
+     "max": 1,
+     "default": 0.1,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "circle",
+   "label": "Circle",
+   "category": "Wipe",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "soft",
+     "label": "Softness",
+     "min": 0,
+     "max": 1,
+     "default": 0.05,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "x",
+     "label": "Centre X",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "y",
+     "label": "Centre Y",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "clock",
+   "label": "Clock",
+   "category": "Wipe",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "soft",
+     "label": "Softness",
+     "min": 0,
+     "max": 1,
+     "default": 0.05,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "blinds",
+   "label": "Blinds",
+   "category": "Wipe",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "count",
+     "label": "Blinds",
+     "min": 2,
+     "max": 40,
+     "default": 10,
+     "scale": 1,
+     "unit": ""
+    },
+    {
+     "id": "angle",
+     "label": "Direction",
+     "min": -180,
+     "max": 180,
+     "default": 0,
+     "scale": 1,
+     "unit": "°"
+    }
+   ]
+  },
+  {
+   "id": "squares",
+   "label": "Squares",
+   "category": "Wipe",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "count",
+     "label": "Rows",
+     "min": 3,
+     "max": 30,
+     "default": 9,
+     "scale": 1,
+     "unit": ""
+    }
+   ]
+  },
+  {
+   "id": "zoom_in",
+   "label": "Zoom through",
+   "category": "Camera",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "cross_zoom",
+   "label": "Cross zoom",
+   "category": "Camera",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "spin",
+   "label": "Spin",
+   "category": "Camera",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "turns",
+     "label": "Turns",
+     "min": -2,
+     "max": 2,
+     "default": 0.5,
+     "scale": 1,
+     "unit": ""
+    },
+    {
+     "id": "blur",
+     "label": "Blur",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "shake_cut",
+   "label": "Shake",
+   "category": "Camera",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "blur_mix",
+   "label": "Blur",
+   "category": "Blur",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "pixelate",
+   "label": "Pixelate",
+   "category": "Blur",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "size",
+     "label": "Block size",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "glitch_cut",
+   "label": "Glitch",
+   "category": "Glitch",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "rgb_cut",
+   "label": "RGB split",
+   "category": "Glitch",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    },
+    {
+     "id": "angle",
+     "label": "Direction",
+     "min": -180,
+     "max": 180,
+     "default": 0,
+     "scale": 1,
+     "unit": "°"
+    }
+   ]
+  },
+  {
+   "id": "ripple_cut",
+   "label": "Ripple",
+   "category": "Distort",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "swirl_cut",
+   "label": "Swirl",
+   "category": "Distort",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Twist",
+     "min": -1,
+     "max": 1,
+     "default": 0.6,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "liquid",
+   "label": "Liquid",
+   "category": "Distort",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.5,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "film_burn",
+   "label": "Film burn",
+   "category": "Light",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "amount",
+     "label": "Intensity",
+     "min": 0,
+     "max": 1,
+     "default": 0.8,
+     "scale": 100,
+     "unit": "%"
+    }
+   ]
+  },
+  {
+   "id": "light_sweep",
+   "label": "Light sweep",
+   "category": "Light",
+   "kind": "transition",
+   "params": [
+    {
+     "id": "angle",
+     "label": "Direction",
+     "min": -180,
+     "max": 180,
+     "default": 0,
+     "scale": 1,
+     "unit": "°"
+    }
+   ],
+   "colors": [
+    {
+     "id": "color",
+     "label": "Colour",
+     "default": "#fffff0d8"
+    }
+   ]
+  },
+  {
+   "id": "doorway",
+   "label": "Doorway",
+   "category": "Camera",
+   "kind": "transition",
+   "params": []
+  }
+ ]
+}

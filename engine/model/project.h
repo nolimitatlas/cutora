@@ -58,6 +58,8 @@ struct Effect {
 struct Transition {
     QString type; // empty: none
     Ticks duration = kSecond / 2;
+    ParamMap params;
+    QMap<QString, QString> colors;
     bool operator==(const Transition &) const = default;
 };
 

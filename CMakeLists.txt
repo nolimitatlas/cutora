@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "" FORCE)
 endif()
 
-find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui)
+find_package(Qt6 6.12 REQUIRED COMPONENTS Core Gui GuiPrivate ShaderTools)
 qt_standard_project_setup(REQUIRES 6.8)
 add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wall> $<$<COMPILE_LANGUAGE:CXX>:-Wextra> $<$<COMPILE_LANGUAGE:CXX>:-Wno-missing-field-initializers>)
 
@@ -31,8 +31,20 @@ endforeach()
 add_library(cutora_engine STATIC
   engine/media/ffmpeg.h engine/media/picture.h engine/media/probe.h engine/media/probe.cpp
   engine/media/videoreader.h engine/media/videoreader.cpp engine/media/pcmreader.h engine/media/pcmreader.cpp
-  engine/media/cache.h engine/media/cache.cpp)
-target_link_libraries(cutora_engine PUBLIC cutora_model Qt6::Gui ffmpeg)
+  engine/media/cache.h engine/media/cache.cpp
+  engine/render/effects.h engine/render/effects.cpp engine/render/animation.h engine/render/animation.cpp
+  engine/render/textrender.h engine/render/textrender.cpp engine/render/scene.h engine/render/scene.cpp
+  engine/render/compositor.h engine/render/compositor.cpp
+  engine/audio/dsp.h engine/audio/dsp.cpp engine/audio/mixer.h engine/audio/mixer.cpp)
+target_link_libraries(cutora_engine PUBLIC cutora_model Qt6::Gui Qt6::GuiPrivate ffmpeg)
+
+# Every file in effects/shaders is picked up automatically; see docs/EFFECTS.md.
+file(GLOB CORE_SHADERS CONFIGURE_DEPENDS engine/render/shaders/*.vert engine/render/shaders/*.frag)
+file(GLOB FX_SHADERS CONFIGURE_DEPENDS effects/shaders/*.frag)
+set(SHADER_LANGS GLSL "300 es,330" HLSL 50 MSL 20)
+qt_add_shaders(cutora_engine core_shaders PREFIX /cutora/shaders BASE engine/render/shaders ${SHADER_LANGS} FILES ${CORE_SHADERS})
+qt_add_shaders(cutora_engine fx_shaders PREFIX /cutora/shaders BASE effects/shaders ${SHADER_LANGS} FILES ${FX_SHADERS})
+qt_add_resources(cutora_engine effect_data PREFIX /cutora BASE effects FILES effects/effects.json)
 target_precompile_headers(cutora_engine PRIVATE <QtGui> <vector> <memory> <algorithm>)
 
 enable_testing()

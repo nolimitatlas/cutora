@@ -20,6 +20,7 @@ int main(int argc, char **argv)
 {
     qputenv("QT_QPA_PLATFORM", qgetenv("QT_QPA_PLATFORM").isEmpty() ? "minimal" : qgetenv("QT_QPA_PLATFORM"));
     QGuiApplication app(argc, argv);
+    registerFonts();
     QCommandLineParser p;
     p.setApplicationDescription("Cutora command line\n\n  probe FILE                 show what a media file contains\n  render PROJECT OUTPUT      export a project\n  still PROJECT OUTPUT.png   save one frame");
     p.addHelpOption();

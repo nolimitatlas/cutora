@@ -1,5 +1,6 @@
 #include "exporter.h"
 #include "../audio/mixer.h"
+#include "../media/worker.h"
 #include "../render/compositor.h"
 #include <QDir>
 #include <QElapsedTimer>
@@ -8,7 +9,6 @@
 #include <condition_variable>
 #include <deque>
 #include <mutex>
-#include <thread>
 
 namespace cutora {
 
@@ -123,7 +123,7 @@ QList<Candidate> videoCandidates(const ExportSettings &s)
 
 bool openVideo(Stream &out, AVFormatContext *fmt, const ExportSettings &s, QString *error)
 {
-    const int threads = std::max(2, int(std::thread::hardware_concurrency()) - 2);
+    const int threads = std::max(2, QThread::idealThreadCount() - 2);
     for (const Candidate &k : videoCandidates(s)) {
         if (k.hardware && !s.hardware)
             continue;
@@ -306,6 +306,10 @@ ExportResult exportProject(const Project &project, ExportSettings s, const std::
     if (s.video != "none" && s.size.isEmpty())
         return fail(QStringLiteral("The picture size is not valid."));
     const QFileInfo target(s.path);
+    // Originals are never overwritten, whatever the user agreed to.
+    for (const Media &m : project.media)
+        if (QFileInfo(m.path) == target)
+            return fail(QStringLiteral("%1 is used in this project. Choose another name.").arg(target.fileName()));
     if (!target.dir().exists())
         return fail(QStringLiteral("The folder %1 does not exist.").arg(target.dir().path()));
     const QStorageInfo disk(target.dir());
@@ -359,7 +363,7 @@ ExportResult exportProject(const Project &project, ExportSettings s, const std::
     };
     const auto cancelled = [&] { return cancel && *cancel; };
 
-    std::thread builder([&] {
+    Worker builder("scenes", [&] {
         SceneBuilder b;
         SceneBuilder::Options o;
         o.textScale = double(s.size.height()) / project.height;
@@ -373,7 +377,7 @@ ExportResult exportProject(const Project &project, ExportSettings s, const std::
         scenes.finish();
     });
     const int block = audio.codec ? (audio.codec->frame_size > 0 ? audio.codec->frame_size : 1024) : 1024;
-    std::thread mixer([&] {
+    Worker mixer("sound", [&] {
         AudioMixer m;
         const qint64 first = from / kTicksPerSample;
         for (qint64 i = 0; i < samples; i += block) {
@@ -386,7 +390,7 @@ ExportResult exportProject(const Project &project, ExportSettings s, const std::
         }
         sound.finish();
     });
-    std::thread encoder([&] {
+    Worker encoder("encoder", [&] {
         ff::Frame vf(av_frame_alloc()), af(av_frame_alloc()), src(av_frame_alloc());
         ff::Sws sws;
         if (video.codec) {

@@ -115,11 +115,17 @@ QImage makeThumbnail(const QString &path, bool still, Ticks at, int height)
         const QImage img = loadStill(path, 1024);
         return img.isNull() ? img : img.scaledToHeight(height, Qt::SmoothTransformation);
     }
-    VideoReader::Options o;
-    o.hardware = false;
-    o.keyframesOnly = true;
-    o.threads = 1;
-    auto r = VideoReader::open(path, o);
+    // A strip asks for many pictures of the same file in a row.
+    thread_local QString openPath;
+    thread_local std::unique_ptr<VideoReader> r;
+    if (openPath != path || !r) {
+        VideoReader::Options o;
+        o.hardware = false;
+        o.keyframesOnly = true;
+        o.threads = 1;
+        r = VideoReader::open(path, o);
+        openPath = path;
+    }
     const PicturePtr p = r ? r->frameAt(at) : nullptr;
     if (!p)
         return {};

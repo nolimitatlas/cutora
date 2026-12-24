@@ -1,4 +1,6 @@
 #include "textrender.h"
+#include <QDir>
+#include <QFontDatabase>
 #include "animation.h"
 #include <QFont>
 #include <QFontMetricsF>
@@ -347,5 +349,23 @@ TextPicture TextRenderer::render(const Clip &c, Ticks local, QSize canvas, doubl
     m_last.insert(c.id, {key, out});
     return out;
 }
+
+static QStringList s_families;
+
+void registerFonts(const QString &extraDir)
+{
+    const auto add = [](const QString &file) {
+        for (const QString &f : QFontDatabase::applicationFontFamilies(QFontDatabase::addApplicationFont(file)))
+            if (!s_families.contains(f))
+                s_families.append(f);
+    };
+    s_families.clear();
+    for (const QString &dir : {QStringLiteral(":/cutora/fonts"), extraDir})
+        if (!dir.isEmpty())
+            for (const QFileInfo &f : QDir(dir).entryInfoList(QDir::Files, QDir::Name))
+                add(f.filePath());
+    s_families.sort(Qt::CaseInsensitive);
+}
+QStringList bundledFamilies() { return s_families; }
 
 } // namespace cutora

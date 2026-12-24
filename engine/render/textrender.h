@@ -11,6 +11,10 @@ struct TextPicture {
     QSizeF textBox; // the text itself, for selection handles
 };
 
+// Makes the bundled fonts available, and those in `extraDir`.
+void registerFonts(const QString &extraDir = {});
+QStringList bundledFamilies();
+
 // Draws text clips. Remembers the last pictures, so text that is standing still
 // costs nothing. Not thread safe.
 class TextRenderer {

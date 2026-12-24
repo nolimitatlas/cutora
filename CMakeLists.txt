@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
+set(QT_NO_PRIVATE_MODULE_WARNING ON)
 project(Cutora VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -15,7 +16,8 @@ add_compile_options($<$<COMPILE_LANGUAGE:CXX>:-Wall> $<$<COMPILE_LANGUAGE:CXX>:-
 
 add_library(cutora_model STATIC
   engine/model/timebase.h engine/model/project.h engine/model/project.cpp
-  engine/edit/operations.h engine/edit/operations.cpp engine/edit/editor.h engine/edit/editor.cpp)
+  engine/edit/operations.h engine/edit/operations.cpp engine/edit/editor.h engine/edit/editor.cpp
+  engine/edit/subtitles.h engine/edit/subtitles.cpp)
 target_include_directories(cutora_model PUBLIC engine)
 target_link_libraries(cutora_model PUBLIC Qt6::Core)
 
@@ -28,16 +30,20 @@ foreach(l avformat avcodec swscale swresample avutil)
   target_link_libraries(ffmpeg INTERFACE ${FF_${l}})
 endforeach()
 
+add_library(miniaudio STATIC third_party/miniaudio/miniaudio.c)
+
 add_library(cutora_engine STATIC
-  engine/media/ffmpeg.h engine/media/picture.h engine/media/probe.h engine/media/probe.cpp
+  engine/media/ffmpeg.h engine/media/worker.h engine/media/picture.h engine/media/probe.h engine/media/probe.cpp
   engine/media/videoreader.h engine/media/videoreader.cpp engine/media/pcmreader.h engine/media/pcmreader.cpp
   engine/media/cache.h engine/media/cache.cpp
   engine/render/effects.h engine/render/effects.cpp engine/render/animation.h engine/render/animation.cpp
   engine/render/textrender.h engine/render/textrender.cpp engine/render/scene.h engine/render/scene.cpp
   engine/render/compositor.h engine/render/compositor.cpp
+  engine/render/player.h engine/render/player.cpp
   engine/audio/dsp.h engine/audio/dsp.cpp engine/audio/mixer.h engine/audio/mixer.cpp
+  engine/audio/device.h engine/audio/device.cpp
   engine/export/exporter.h engine/export/exporter.cpp)
-target_link_libraries(cutora_engine PUBLIC cutora_model Qt6::Gui Qt6::GuiPrivate ffmpeg)
+target_link_libraries(cutora_engine PUBLIC cutora_model Qt6::Gui Qt6::GuiPrivate ffmpeg PRIVATE miniaudio)
 
 # Every file in effects/shaders is picked up automatically; see docs/EFFECTS.md.
 file(GLOB CORE_SHADERS CONFIGURE_DEPENDS engine/render/shaders/*.vert engine/render/shaders/*.frag)
@@ -46,10 +52,14 @@ set(SHADER_LANGS GLSL "300 es,330" HLSL 50 MSL 20)
 qt_add_shaders(cutora_engine core_shaders PREFIX /cutora/shaders BASE engine/render/shaders ${SHADER_LANGS} FILES ${CORE_SHADERS})
 qt_add_shaders(cutora_engine fx_shaders PREFIX /cutora/shaders BASE effects/shaders ${SHADER_LANGS} FILES ${FX_SHADERS})
 qt_add_resources(cutora_engine effect_data PREFIX /cutora BASE effects FILES effects/effects.json)
+file(GLOB FONTS CONFIGURE_DEPENDS assets/fonts/*.ttf)
+qt_add_resources(cutora_engine fonts PREFIX /cutora/fonts BASE assets/fonts FILES ${FONTS})
 target_precompile_headers(cutora_engine PRIVATE <QtGui> <vector> <memory> <algorithm>)
 
 add_executable(cutora-cli cli/main.cpp)
 target_link_libraries(cutora-cli PRIVATE cutora_engine)
+
+add_subdirectory(app)
 
 enable_testing()
 add_subdirectory(tests)

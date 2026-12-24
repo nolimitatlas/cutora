@@ -292,7 +292,15 @@ static void fillEffect(float *f, const EffectSpec &spec, const ParamMap &params,
     }
 }
 
-static float seedOf(const QString &id) { return float(qHash(id, 7) % 1000) / 1000.f; }
+// The random pattern of an effect, fixed for all time: FNV-1a. Qt's own hash
+// changes with every start of the program.
+static float seedOf(const QString &id)
+{
+    quint32 h = 2166136261u;
+    for (const QChar c : id)
+        h = (h ^ c.unicode()) * 16777619u;
+    return float((h >> 8) % 1000) / 1000.f;
+}
 
 std::shared_ptr<Compositor::Target> Compositor::effects(QRhiCommandBuffer *cb, std::shared_ptr<Target> in, const Clip &c, Ticks local)
 {
@@ -301,7 +309,11 @@ std::shared_ptr<Compositor::Target> Compositor::effects(QRhiCommandBuffer *cb, s
             continue;
         if (e.type == QLatin1String("filter")) {
             const auto v = [&](const char *k) { return e.params.value(QLatin1String(k)).at(local); };
-            in = adjust(cb, in, v, {}, e.colors.value("lut"), toSeconds(local), e.params.value("intensity", Param{1, {}}).at(local));
+            QMap<QString, QString> curves;
+            for (auto it = e.colors.begin(); it != e.colors.end(); ++it)
+                if (it.key().startsWith(QLatin1String("curve.")))
+                    curves[it.key().mid(6)] = it.value();
+            in = adjust(cb, in, v, curves, e.colors.value("lut"), toSeconds(local), e.params.value("intensity", Param{1, {}}).at(local));
             continue;
         }
         const EffectSpec *spec = effectSpec(e.type);

@@ -1,0 +1,5 @@
+/build*/
+/dist/
+aqtinstall.log
+*.cutora-autosave
+__pycache__/

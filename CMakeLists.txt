@@ -35,7 +35,8 @@ add_library(cutora_engine STATIC
   engine/render/effects.h engine/render/effects.cpp engine/render/animation.h engine/render/animation.cpp
   engine/render/textrender.h engine/render/textrender.cpp engine/render/scene.h engine/render/scene.cpp
   engine/render/compositor.h engine/render/compositor.cpp
-  engine/audio/dsp.h engine/audio/dsp.cpp engine/audio/mixer.h engine/audio/mixer.cpp)
+  engine/audio/dsp.h engine/audio/dsp.cpp engine/audio/mixer.h engine/audio/mixer.cpp
+  engine/export/exporter.h engine/export/exporter.cpp)
 target_link_libraries(cutora_engine PUBLIC cutora_model Qt6::Gui Qt6::GuiPrivate ffmpeg)
 
 # Every file in effects/shaders is picked up automatically; see docs/EFFECTS.md.
@@ -46,6 +47,9 @@ qt_add_shaders(cutora_engine core_shaders PREFIX /cutora/shaders BASE engine/ren
 qt_add_shaders(cutora_engine fx_shaders PREFIX /cutora/shaders BASE effects/shaders ${SHADER_LANGS} FILES ${FX_SHADERS})
 qt_add_resources(cutora_engine effect_data PREFIX /cutora BASE effects FILES effects/effects.json)
 target_precompile_headers(cutora_engine PRIVATE <QtGui> <vector> <memory> <algorithm>)
+
+add_executable(cutora-cli cli/main.cpp)
+target_link_libraries(cutora-cli PRIVATE cutora_engine)
 
 enable_testing()
 add_subdirectory(tests)

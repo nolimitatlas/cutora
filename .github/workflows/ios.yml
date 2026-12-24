@@ -21,6 +21,7 @@ jobs:
 
       - name: Qt for iOS, and for the Mac as host
         run: |
+          python3 -m venv "$RUNNER_TEMP/aqt" && . "$RUNNER_TEMP/aqt/bin/activate"
           python3 -m pip install --quiet aqtinstall
           # The Mac build of Qt provides the tools (shader and QML compilers) the iOS build runs.
           python3 -m aqt install-qt mac desktop 6.12.1 clang_64 -O "$HOME/Qt" -m qtshadertools qtimageformats

@@ -1,0 +1,11 @@
+find_package(Qt6 REQUIRED COMPONENTS Test)
+
+# One executable per suite, so `ctest -j` runs them side by side.
+function(cutora_test name)
+  add_executable(${name} ${name}.cpp)
+  target_link_libraries(${name} PRIVATE Qt6::Test ${ARGN})
+  add_test(NAME ${name} COMMAND ${name} -o ${CMAKE_BINARY_DIR}/${name}.txt,txt)
+endfunction()
+
+cutora_test(tst_model cutora_model)
+cutora_test(tst_edit cutora_model)

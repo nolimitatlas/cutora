@@ -111,7 +111,7 @@ Item {
                 Layout.preferredWidth: 60
             }
             Item { Layout.fillWidth: true }
-            PushButton { visible: App.missingCount > 0; glyph: "triangleAlert"; danger: true; text: qsTr("%n file(s) missing", "", App.missingCount); onClicked: relinkFolder.open() }
+            PushButton { visible: App.missingCount > 0; glyph: "triangleAlert"; danger: true; text: App.missingCount === 1 ? qsTr("1 file missing") : qsTr("%1 files missing").arg(App.missingCount); onClicked: relinkFolder.open() }
             IconButton { glyph: Theme.dark ? "sun" : "moon"; tip: Theme.dark ? qsTr("Light theme") : qsTr("Dark theme"); onClicked: App.setSetting("dark", !Theme.dark) }
             PushButton { objectName: "export"; primary: true; glyph: "upload"; text: qsTr("Export"); onClicked: page.run("export") }
         }
@@ -136,7 +136,7 @@ Item {
             handle: Grip {}
             LibraryPanel { id: library; SplitView.preferredWidth: 380; SplitView.minimumWidth: 250; onImportWanted: importDialog.open() }
             PreviewPanel { id: preview; SplitView.fillWidth: true; SplitView.minimumWidth: 300; onAction: id => page.run(id) }
-            Inspector { id: inspector; SplitView.preferredWidth: 330; SplitView.minimumWidth: 280; SplitView.maximumWidth: 520 }
+            Inspector { id: inspector; aim: preview.aimed; SplitView.preferredWidth: 330; SplitView.minimumWidth: 280; SplitView.maximumWidth: 520 }
         }
         Timeline { id: timeline; SplitView.preferredHeight: 310; SplitView.minimumHeight: 150; onAction: id => page.run(id) }
         Component.onCompleted: { const s = App.setting("rows"); if (s) restoreState(s); const c = App.setting("columns"); if (c) columns.restoreState(c) }

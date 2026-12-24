@@ -144,7 +144,7 @@ Sheet {
         }
         Label {
             Layout.alignment: Qt.AlignHCenter; color: Theme.dim
-            text: Exporter.secondsLeft < 0 ? qsTr("Estimating the time…") : Exporter.secondsLeft < 60 ? qsTr("About %n second(s) left", "", Math.max(1, Math.ceil(Exporter.secondsLeft))) : qsTr("About %1 left").arg(Theme.clock(Exporter.secondsLeft))
+            text: Exporter.secondsLeft < 0 ? qsTr("Estimating the time…") : Exporter.secondsLeft < 60 ? qsTr("About %1 s left").arg(Math.max(1, Math.ceil(Exporter.secondsLeft))) : qsTr("About %1 left").arg(Theme.clock(Exporter.secondsLeft))
         }
         Item { Layout.fillHeight: true }
         PushButton { Layout.alignment: Qt.AlignRight; text: qsTr("Stop"); onClicked: Exporter.cancel() }

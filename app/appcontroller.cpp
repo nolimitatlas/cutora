@@ -87,6 +87,8 @@ AppController::AppController(Studio *studio, QObject *parent) : QObject(parent),
     };
     options();
     connect(this, &AppController::settingsChanged, this, options);
+    m_smart = new Smart(m_studio, this);
+    connect(m_smart, &Smart::message, this, &AppController::toast);
     m_updates = new Updates(m_settings.get(), version(), QUrl(QStringLiteral(CUTORA_UPDATE_URL)), this);
     connect(m_updates, &Updates::message, this, &AppController::toast);
     connect(m_updates, &Updates::pageWanted, this, [](const QUrl &page) { QDesktopServices::openUrl(page); });
@@ -232,6 +234,7 @@ void AppController::closeProject()
     if (m_path.isEmpty())
         return;
     m_studio->pause();
+    m_smart->cancel();
     m_autosave.stop();
     if (m_studio->editor().dirty())
         save();
@@ -814,7 +817,7 @@ void AppController::importSubtitles(const QUrl &file)
     style.text.strokeWidth = 0.12;
     style.params["y"].v = 0.36;
     m_studio->editor().edit(tr("Import subtitles"), [&](Project &p) { addCues(p, cues, style); });
-    emit toast(tr("%n subtitle(s) added.", nullptr, int(cues.size())));
+    emit toast(tr("Subtitles added: %1").arg(cues.size()));
 }
 
 void AppController::exportSubtitles(const QUrl &file)
@@ -826,7 +829,7 @@ void AppController::exportSubtitles(const QUrl &file)
     else if (!f.open(QIODevice::WriteOnly) || f.write(writeSrt(cues).toUtf8()) < 0 || !f.commit())
         emit toast(f.errorString(), true);
     else
-        emit toast(tr("%n subtitle(s) saved.", nullptr, int(cues.size())));
+        emit toast(tr("Subtitles saved: %1").arg(cues.size()));
 }
 
 double AppController::cacheSize(const QString &kind) const { return double(cache::size(kind)); }
@@ -851,7 +854,7 @@ QString AppController::ago(const QDateTime &t)
     if (s < 60)
         return tr("just now");
     if (s < 3600)
-        return tr("%n minute(s) ago", nullptr, int(s / 60));
+        return tr("%1 min ago").arg(s / 60);
     if (t.date() == QDate::currentDate())
         return tr("today, %1").arg(QLocale().toString(t.time(), QLocale::ShortFormat));
     if (t.date().daysTo(QDate::currentDate()) == 1)

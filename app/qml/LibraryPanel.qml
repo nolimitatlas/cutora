@@ -122,7 +122,7 @@ Rectangle {
             }
             Label { id: busy; anchors { left: head.left; right: head.right; top: head.bottom; topMargin: 6 } visible: App.importing > 0 || copying; height: visible ? 20 : 0; color: Theme.dim
                 readonly property bool copying: App.proxies.waiting > 0
-                text: App.importing > 0 ? qsTr("Reading %n file(s)…", "", App.importing) : qsTr("Preparing smooth preview") + " " + Math.round(App.proxies.progress * 100) + " %" + (App.proxies.waiting > 1 ? "  ·  " + qsTr("%n to go", "", App.proxies.waiting) : "")
+                text: App.importing > 0 ? qsTr("Reading files… %1 left").arg(App.importing) : qsTr("Preparing smooth preview") + " " + Math.round(App.proxies.progress * 100) + " %" + (App.proxies.waiting > 1 ? "  ·  " + qsTr("%1 to go").arg(App.proxies.waiting) : "")
                 Tip { visible: busyHover.hovered && busy.copying; text: qsTr("Small copies of large videos make playback smooth.\nYou can keep editing; exports use the originals.") }
                 HoverHandler { id: busyHover }
             }

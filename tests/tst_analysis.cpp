@@ -1,6 +1,7 @@
 #include "analysis/motion.h"
 #include "analysis/sounds.h"
 #include "edit/operations.h"
+#include "edit/smart.h"
 #include "fixtures.h"
 #include "media/cache.h"
 #include "media/probe.h"
@@ -172,6 +173,130 @@ private slots:
         QVERIFY(std::abs(toSeconds(r.shift) - 2.3456) < 0.001);
         const Offset none = soundOffset(fixture("talk.wav"), fixture("beat128.wav"));
         QVERIFY2(none.certainty < o.certainty * 0.7, qPrintable(QString::number(none.certainty)));
+    }
+    // --- From findings to changes of the project
+    void timesInClips()
+    {
+        Clip c;
+        c.duration = 4 * kSecond;
+        c.srcIn = 10 * kSecond;
+        c.speed = 2;
+        QCOMPARE(ops::localAt(c, 14 * kSecond), 2 * kSecond);
+        QCOMPARE(ops::localAt(c, 9 * kSecond), -1);
+        QCOMPARE(ops::localAt(c, 19 * kSecond), -1);
+        c.reverse = true;
+        QCOMPARE(ops::localAt(c, 14 * kSecond), 2 * kSecond);
+        QCOMPARE(ops::localAt(c, 18 * kSecond), 0);
+        c.speedCurve = {{0, 1}, {.5, 4}, {1, 1}};
+        for (Ticks l : {kSecond / 3, kSecond, 3 * kSecond})
+            QVERIFY(std::abs(ops::localAt(c, c.sourceTime(l)) - l) < kSecond / 10000);
+    }
+    void silenceIsCutOut()
+    {
+        Project p = Project::create("s", 640, 360, {30, 1});
+        Media m = *probeMedia(fixture("gaps.wav"));
+        m.id = "m";
+        m.kind = MediaKind::Video; // so that it goes on the main track
+        m.width = 640;
+        m.height = 360;
+        p.media.append(m);
+        Clip video = ops::clipFromMedia(p, m);
+        video.linkId = "pair";
+        const QString id = ops::addClip(p, video, p.mainTrack(), 0, {});
+        // The same sound once more on its own track, linked, as after "Separate audio"
+        Clip sound = *p.clip(id);
+        sound.id = newId();
+        Track t = ops::newTrack(TrackKind::Audio);
+        t.clips.append(sound);
+        p.tracks.append(t);
+        const auto quiet = findSilence(m.path, 0, m.duration, -40, kSecond / 2, kSecond / 10);
+        const Ticks saved = ops::removeSource(p, id, quiet, {});
+        QVERIFY2(std::abs(toSeconds(saved) - 4.5) < .15, qPrintable(QString::number(toSeconds(saved))));
+        const QList<Clip> a = p.tracks[p.mainTrack()].clips, b = p.tracks.last().clips;
+        QCOMPARE(a.size(), 3);
+        QCOMPARE(b.size(), 3);
+        for (int i = 0; i < 3; ++i) { // picture and sound stay together, without gaps
+            QCOMPARE(a[i].start, b[i].start);
+            QCOMPARE(a[i].duration, b[i].duration);
+            QCOMPARE(a[i].srcIn, b[i].srcIn);
+            QCOMPARE(a[i].linkId, b[i].linkId);
+            QCOMPARE(a[i].start, i ? a[i - 1].end() : 0);
+        }
+        QVERIFY(a[0].linkId != a[1].linkId);
+        QVERIFY(std::abs(toSeconds(a[1].srcIn) - 3.9) < .05);
+        QCOMPARE(ops::removeSource(p, a[0].id, {{0, 9 * kSecond}}, {}), 0); // never everything
+    }
+    void splitAtCutsAndBeats()
+    {
+        Project p = Project::create("s", 640, 360, {30, 1});
+        Media m = *probeMedia(fixture("cuts.mp4"));
+        m.id = "m";
+        p.media.append(m);
+        const QString id = ops::addClip(p, ops::clipFromMedia(p, m), p.mainTrack(), 0, {});
+        QCOMPARE(ops::splitAtSource(p, id, {kSecond * 3 / 2, kSecond * 37 / 10, 100 * kSecond}), 2);
+        const auto &clips = p.tracks[p.mainTrack()].clips;
+        QCOMPARE(clips.size(), 3);
+        QCOMPARE(clips[1].start, p.fps.at(45));
+        QCOMPARE(clips[2].start, p.fps.at(111));
+        std::vector<Ticks> beats;
+        for (int i = 0; i < 12; ++i)
+            beats.push_back(i * kSecond / 2);
+        QCOMPARE(ops::markBeats(p, clips[1].id, beats, 1), 5); // 1.5 … 3.5 s
+        QCOMPARE(ops::markBeats(p, clips[1].id, beats, 1), 5); // replaces, does not double
+        QCOMPARE(p.markers.size(), 5);
+        QCOMPARE(p.markers[0].t, p.fps.at(45));
+    }
+    void clipsLineUp()
+    {
+        Project p = Project::create("s", 640, 360, {30, 1});
+        for (const char *f : {"talk.wav", "talk2.wav"}) {
+            Media m = *probeMedia(fixture(f));
+            m.id = f;
+            p.media.append(m);
+        }
+        const QString a = ops::addClip(p, ops::clipFromMedia(p, p.media[0]), -1, 3 * kSecond, {});
+        const QString b = ops::addClip(p, ops::clipFromMedia(p, p.media[1]), -1, 0, {});
+        const Offset o = soundOffset(p.media[0].path, p.media[1].path);
+        QVERIFY(ops::lineUp(p, a, b, o.shift));
+        QVERIFY2(std::abs(toSeconds(p.clip(b)->start) - 5.3456) < 1. / 60 + 1e-3, qPrintable(QString::number(toSeconds(p.clip(b)->start))));
+        const Offset back = soundOffset(p.media[1].path, p.media[0].path);
+        p.tracks[p.find(b).track].clips[0].start = 0; // now the other must begin before the project does
+        QVERIFY(ops::lineUp(p, b, a, back.shift));
+        QCOMPARE(p.clip(a)->start, 0);
+        QVERIFY2(std::abs(toSeconds(p.clip(a)->srcIn) - 2.3456) < 1. / 30, qPrintable(QString::number(toSeconds(p.clip(a)->srcIn))));
+    }
+    // A title attached to the moving object stays on it in the finished picture.
+    void titleFollowsObject()
+    {
+        Project p = Project::create("s", 1280, 720, {30, 1});
+        Media m = *probeMedia(fixture("object.mp4"));
+        m.id = "m";
+        p.media.append(m);
+        const QString base = ops::addClip(p, ops::clipFromMedia(p, m), p.mainTrack(), 0, {});
+        p.clip(base)->params["scale"].v = 1.5;
+        p.clip(base)->params["x"].v = 0.1;
+        p.clip(base)->flipH = true;
+        Clip title;
+        title.type = ClipType::Text;
+        title.duration = 3 * kSecond;
+        title.params["y"].v = -0.2;
+        const QString id = ops::addClip(p, title, -1, kSecond, {});
+        const ObjectTrack k = followObject(m.path, {(60 + 80. * 2) / 640, (120 + 60 * std::sin(3.)) / 360, 120. / 640, 120. / 360}, 2 * kSecond, 0, m.duration);
+        QVERIFY(ops::follow(p, id, base, k, 2 * kSecond, {}));
+        const Clip *c = p.clip(id);
+        QVERIFY2(c->params["x"].keys.size() >= 2 && c->params["x"].keys.size() < 40, qPrintable(QString::number(c->params["x"].keys.size()))); // not one per picture
+        const auto expected = [](double t) { // centre of the object on the canvas
+            const double u = (120 + 80 * t) / 640, v = (180 + 60 * std::sin(t * 1.5)) / 360;
+            return QPointF(((1 - u) - 0.5) * 1.5 + 0.1, (v - 0.5) * 1.5);
+        };
+        QVERIFY(std::abs(c->value("y", kSecond) + 0.2) < 1e-9); // unchanged where it was attached
+        const QPointF e0 = expected(2);
+        for (double t = 1; t < 3.95; t += 0.1) {
+            const Ticks l = fromSeconds(t) - c->start;
+            const QPointF moved = expected(t) - e0;
+            QVERIFY2(std::abs(c->value("x", l) - moved.x()) < 0.012 && std::abs(c->value("y", l) + 0.2 - moved.y()) < 0.016,
+                     qPrintable(QString("%1: %2 %3 / %4 %5").arg(t).arg(c->value("x", l)).arg(c->value("y", l) + .2).arg(moved.x()).arg(moved.y())));
+        }
     }
 };
 QTEST_MAIN(TestAnalysis)

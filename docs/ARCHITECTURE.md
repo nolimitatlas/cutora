@@ -24,6 +24,7 @@ engine/   everything that matters, no interface code
   model     project document, keyframes, JSON file format
   edit      editing operations and undo
   media     probing, decoding, thumbnails, waveforms
+  analysis  camera shake, object tracking, cuts, beats, pauses, sound matching
   render    compositor, effects, text
   audio     mixer, time-stretch, DSP, output device
   export    encoder and muxer
@@ -35,7 +36,7 @@ effects/  one .frag + one manifest entry per effect or transition
 
 **The project is a value.** `Project` is a plain struct built from Qt's copy-on-write containers. Taking a snapshot costs almost nothing, so undo is a list of snapshots and background threads get their own immutable copy. No locks around the document, and no per-operation undo code to get wrong.
 
-**One path for preview and export.** For a time *t*, `FrameFetcher` gathers the decoded pictures and `Compositor` draws them. The preview does this against the audio clock; the exporter does it frame by frame. The same applies to `AudioMixer`. What you see is what is exported.
+**One path for preview and export.** For a time *t*, `SceneBuilder` gathers the decoded pictures and `Compositor` draws them. The preview does this against the audio clock; the exporter does it frame by frame. The same applies to `AudioMixer`. What you see is what is exported.
 
 **Time is an integer.** 705,600,000 ticks per second (a "flick") divides exactly by every common frame rate, including 23.976 and 59.94, and by 44.1 and 48 kHz. No drift from rounding.
 
@@ -44,6 +45,12 @@ effects/  one .frag + one manifest entry per effect or transition
 **Effects are data.** An effect is a fragment shader plus an entry in `effects.json` that lists its parameters. The interface builds its controls from that entry. Adding one needs no engine change.
 
 **Audio speed is anchored to the timeline.** The time-stretcher reads its input position from the same speed curve as the video, so curves, reverse and pitch cannot drift out of sync.
+
+**Large videos play from small copies.** `makeProxy` writes a 720p copy in the background. It is shown only while playing or scrubbing; a paused picture and every export read the original. When even that is too slow, the reader gives up catching up after 25 ms and shows an older picture, so sound and time never stall.
+
+**Analyses are measurements, not edits.** Stabilisation stores the measured camera path in the cache and computes the correction while drawing, so the strength can be changed at any time. The other tools end in ordinary edits (splits, markers, keyframes) that can be undone in one step.
+
+**The update check is optional and one-way.** `Updates` reads one public file over HTTPS, at most once a day, and sends nothing about the user. The address is set when building (`-DCUTORA_UPDATE_URL=…`); without it the feature is hidden. It never downloads or starts anything itself.
 
 ## Targets
 

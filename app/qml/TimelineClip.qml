@@ -247,6 +247,13 @@ Item {
             PopItem { text: qsTr("Freeze frame"); action_: "freeze"; enabled: c.kind === "video"; onTriggered: c.line.action("freeze") }
             PopItem { text: qsTr("Separate audio"); action_: "detachAudio"; enabled: c.audible && c.kind === "video"; onTriggered: c.line.action("detachAudio") }
             PopItem { text: qsTr("Unlink audio"); visible: Studio.current.linked === true; onTriggered: Studio.unlink() }
+            PopMenu {
+                title: qsTr("Smart tools")
+                PopItem { text: qsTr("Split at scene changes"); enabled: c.kind === "video"; onTriggered: App.smart.splitAtCuts() }
+                PopItem { text: qsTr("Mark the beats"); enabled: c.audible || c.kind === "audio"; onTriggered: App.smart.markBeats() }
+                PopItem { text: qsTr("Remove pauses"); enabled: c.audible || c.kind === "audio"; onTriggered: App.smart.removeSilence(-38, 0.6) }
+                PopItem { text: qsTr("Line up two clips by sound"); enabled: Studio.selection.length === 2; onTriggered: App.smart.lineUp() }
+            }
             PopItem { text: qsTr("Group"); action_: "group"; enabled: Studio.selection.length > 1; onTriggered: c.line.action("group") }
             PopItem { text: qsTr("Ungroup"); action_: "ungroup"; visible: Studio.current.grouped === true; onTriggered: c.line.action("ungroup") }
             PopLine {}

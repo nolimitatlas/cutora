@@ -9,6 +9,7 @@ import "Presets.js" as Presets
 Rectangle {
     id: ins
     objectName: "inspector"
+    property rect aim // chosen in the preview, as fractions of the canvas
     color: Theme.panel
     readonly property var cur: Studio.current
     readonly property string kind: cur.kind || ""
@@ -129,6 +130,23 @@ Rectangle {
                 }
             }
             Section {
+                visible: ins.kind === "video"
+                title: qsTr("Steady picture"); resets: ["stabilise"]
+                Params { group: "stabilise" }
+                Label { Layout.fillWidth: true; visible: Studio.valueTick >= 0 && Studio.param("stabilise") > 0; wrapMode: Text.WordWrap; color: Theme.dim; font.pixelSize: Theme.small; text: qsTr("Calms a shaky camera. The picture is enlarged a little to hide its moving edges.") }
+            }
+            Section {
+                title: qsTr("Follow an object"); open: App.smart.aiming
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.dim; font.pixelSize: Theme.small; text: App.smart.aiming ? qsTr("Drag the box in the preview onto the object, then press Follow.") : qsTr("This clip moves along with something in the video below it.") }
+                Toggle { id: followSize; text: qsTr("Match its size"); checked: true }
+                Toggle { id: followTurn; text: qsTr("Match its rotation") }
+                RowLayout {
+                    PushButton { objectName: "aim"; visible: !App.smart.aiming; text: qsTr("Choose object"); glyph: "crosshair"; enabled: !App.smart.busy; onClicked: App.smart.aiming = true }
+                    PushButton { objectName: "follow"; visible: App.smart.aiming; primary: true; text: qsTr("Follow"); onClicked: App.smart.follow(ins.aim, followSize.checked, followTurn.checked) }
+                    PushButton { visible: App.smart.aiming; text: qsTr("Cancel"); onClicked: App.smart.aiming = false }
+                }
+            }
+            Section {
                 title: qsTr("Blending")
                 resets: ["opacity", "motionBlur"]
                 Field { label: qsTr("Mode"); Combo { Layout.fillWidth: true; options: Presets.blends; current: ins.cur.blend; onPicked: id => Studio.set("blend", id) } }
@@ -238,6 +256,26 @@ Rectangle {
         Scroller {
             Section { title: qsTr("Level"); resets: ["volume", "pan", "fadeIn", "fadeOut"]; FieldToggle { field: "muted"; text: qsTr("Mute") } Params { group: "audio"; only: ["volume", "pan", "fadeIn", "fadeOut"] } }
             Section { title: qsTr("Clean up"); resets: ["denoise", "enhance", "compress"]; Params { group: "audio"; only: ["denoise", "enhance", "compress"] } }
+            Section {
+                title: qsTr("Beat and pauses"); open: false
+                RowLayout {
+                    spacing: 6
+                    PushButton { objectName: "beats"; text: qsTr("Mark the beats"); enabled: !App.smart.busy; onClicked: App.smart.markBeats(every.current) }
+                    Combo { id: every; Layout.fillWidth: true; property int picked: 1; current: picked; options: [{ id: 1, label: qsTr("every beat") }, { id: 2, label: qsTr("every 2nd") }, { id: 4, label: qsTr("every 4th") }]; onPicked: id => picked = id }
+                }
+                Rectangle { Layout.fillWidth: true; Layout.topMargin: 4; Layout.bottomMargin: 4; implicitHeight: 1; color: Theme.line }
+                RowLayout {
+                    Label { text: qsTr("Quieter than"); color: Theme.dim; Layout.preferredWidth: 88 }
+                    Slide { id: quiet; Layout.fillWidth: true; from: -60; to: -20; origin: -60; value: -38 }
+                    Label { text: Math.round(quiet.value) + " dB"; Layout.preferredWidth: 46; horizontalAlignment: Text.AlignRight }
+                }
+                RowLayout {
+                    Label { text: qsTr("Longer than"); color: Theme.dim; Layout.preferredWidth: 88 }
+                    Slide { id: longer; Layout.fillWidth: true; from: 0.2; to: 3; origin: 0.2; value: 0.6 }
+                    Label { text: longer.value.toFixed(1) + " s"; Layout.preferredWidth: 46; horizontalAlignment: Text.AlignRight }
+                }
+                PushButton { objectName: "pauses"; text: qsTr("Remove pauses"); enabled: !App.smart.busy; onClicked: App.smart.removeSilence(quiet.value, longer.value) }
+            }
             Section { title: qsTr("Tone"); resets: ["pitch", "eqLow", "eqMid", "eqHigh"]; Params { group: "audio"; only: ["pitch", "eqLow", "eqMid", "eqHigh"] } }
         }
     }

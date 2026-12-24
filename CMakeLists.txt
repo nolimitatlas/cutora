@@ -37,7 +37,7 @@ add_library(cutora_engine STATIC
   engine/media/videoreader.h engine/media/videoreader.cpp engine/media/pcmreader.h engine/media/pcmreader.cpp
   engine/media/cache.h engine/media/cache.cpp engine/media/proxy.h engine/media/proxy.cpp
   engine/analysis/flow.h engine/analysis/flow.cpp engine/analysis/motion.h engine/analysis/motion.cpp
-  engine/analysis/sounds.h engine/analysis/sounds.cpp
+  engine/analysis/sounds.h engine/analysis/sounds.cpp engine/edit/smart.h engine/edit/smart.cpp
   engine/render/effects.h engine/render/effects.cpp engine/render/animation.h engine/render/animation.cpp
   engine/render/textrender.h engine/render/textrender.cpp engine/render/scene.h engine/render/scene.cpp
   engine/render/compositor.h engine/render/compositor.cpp

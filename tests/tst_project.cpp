@@ -1,6 +1,7 @@
 #include "appdriver.h"
 #include "edit/operations.h"
 #include "edit/subtitles.h"
+#include "media/cache.h"
 #include "media/probe.h"
 #include "render/compositor.h"
 #include <QGuiApplication>
@@ -56,6 +57,25 @@ class TestProject : public QObject {
         static auto gpu = OffscreenRenderer::create();
         SceneBuilder b;
         return gpu->renderImage(*b.build(st().project(), fromSeconds(t), {}), {320, 180});
+    }
+    // A fresh project showing one file.
+    void beginWith(const char *name, const char *file)
+    {
+        QVERIFY(app().newProject(name, 640, 360, 30, 1, false));
+        QSignalSpy done(&app(), &AppController::imported);
+        app().importFiles({QUrl::fromLocalFile(fixture(file))}, true);
+        QVERIFY(done.wait(10000));
+        QTRY_VERIFY(!st().selection().isEmpty());
+        QTest::qWait(300);
+        s_toasts.clear();
+    }
+    void openSection(const char *title)
+    {
+        QQuickItem *i = d.item(QStringLiteral("section:") + title);
+        QVERIFY(i);
+        d.reveal(i);
+        QVERIFY(d.click(i->objectName(), {}, .4));
+        QTest::qWait(100);
     }
     // A fresh project with two clips.
     void begin(const char *name)
@@ -285,6 +305,89 @@ private slots:
         QCOMPARE(main().clips[0].speedCurve.size(), 3);
         QVERIFY(main().clips[0].duration < length);
         d.shot("35-speed");
+    }
+    void smartSplitAndUndo()
+    {
+        beginWith("Cuts", "cuts.mp4");
+        d.rightClick(d.at(d.item("clip:" + first())));
+        QTest::mouseMove(d.win, d.at(d.item("item:Smart tools")));
+        QVERIFY(d.click("item:Smart tools"));
+        QTest::qWait(300);
+        d.shot("40-smart-menu");
+        QVERIFY(d.click("item:Split at scene changes"));
+        QTRY_COMPARE_WITH_TIMEOUT(main().clips.size(), 4, 30000);
+        QVERIFY(s_toasts.last().contains("Scene changes found: 3"));
+        st().undo(); // one step
+        QCOMPARE(main().clips.size(), 1);
+    }
+    void smartSound()
+    {
+        beginWith("Beat", "beat128.wav");
+        d.item("inspector")->setProperty("wanted", "audio");
+        QTest::qWait(300);
+        openSection("Beat and pauses");
+        QQuickItem *b = d.item("beats");
+        QVERIFY(b);
+        d.reveal(b);
+        QVERIFY(d.click("beats"));
+        QTRY_VERIFY_WITH_TIMEOUT(st().project().markers.size() > 30, 30000);
+        d.shot("41-beats");
+        beginWith("Pauses", "gaps.wav");
+        d.item("inspector")->setProperty("wanted", "audio");
+        QTest::qWait(300);
+        const double before = st().duration();
+        if (!d.item("pauses", 500))
+            openSection("Beat and pauses");
+        d.reveal(d.item("pauses"));
+        QVERIFY(d.click("pauses"));
+        QTRY_VERIFY_WITH_TIMEOUT(st().duration() < before - 3, 30000);
+    }
+    void smartStabilise()
+    {
+        cache::clear("motion");
+        beginWith("Shaky", "shaky.mp4");
+        st().seek(1);
+        d.item("inspector")->setProperty("wanted", "picture");
+        st().setParam("stabilise", 0.5);
+        QTRY_VERIFY(app().smart()->busy());
+        QVERIFY(d.item("smartBusy"));
+        d.shot("42-measuring");
+        QTRY_VERIFY_WITH_TIMEOUT(!app().smart()->busy(), 60000);
+        // The preview now shows the corrected picture without any further step.
+        const auto fixed = [&] { const ScenePtr s = st().player()->sceneFor(); return s && !s->unsteady && s->items.size() && s->items[0].a.steady.a < 0.999; };
+        QTRY_VERIFY(fixed());
+        d.shot("43-steady");
+    }
+    void smartFollow()
+    {
+        beginWith("Follow", "object.mp4");
+        st().seek(1);
+        const QString title = st().addText({}, 0);
+        QVERIFY(!title.isEmpty());
+        st().editor().edit("longer", [&](Project &p) { p.clip(title)->duration = 5 * kSecond; });
+        st().setParam("y", -.3);
+        d.item("inspector")->setProperty("wantedText", "picture");
+        QTest::qWait(300);
+        if (!d.item("aim", 500))
+            openSection("Follow an object");
+        d.reveal(d.item("aim"));
+        QVERIFY(d.click("aim"));
+        QQuickItem *box = d.item("aimBox"), *stage = d.item("stage");
+        QVERIFY(box && stage);
+        // The object's centre after one second, on the preview
+        const double cw = std::min(stage->width(), stage->height() * 16 / 9), ch = cw * 9 / 16;
+        const QPoint target = stage->mapToScene(QPointF((stage->width() - cw) / 2 + cw * 200 / 640, (stage->height() - ch) / 2 + ch * (180 + 60 * std::sin(1.5)) / 360)).toPoint();
+        d.drag(d.at(box), target);
+        d.shot("44-aim");
+        QVERIFY(d.click("follow"));
+        QTRY_VERIFY_WITH_TIMEOUT(!app().smart()->busy() && st().project().clip(title)->params["x"].animated(), 60000);
+        const Clip *c = st().project().clip(title);
+        const double moved = c->value("x", 4 * kSecond) - c->value("x", kSecond);
+        QVERIFY2(std::abs(moved - 80. * 3 / 640) < 0.02, qPrintable(QString::number(moved)));
+        st().seek(4);
+        d.shot("45-followed");
+        st().undo();
+        QVERIFY(!st().project().clip(title)->params["x"].animated());
     }
     void updateNotice()
     {

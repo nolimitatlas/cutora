@@ -1,5 +1,6 @@
 #pragma once
 #include "proxies.h"
+#include "smart.h"
 #include "studio.h"
 #include "updates.h"
 #include <QDateTime>
@@ -23,6 +24,7 @@ class AppController : public QObject {
     Q_PROPERTY(QVariantList projects READ projects NOTIFY projectsChanged)
     Q_PROPERTY(QVariantMap recovery READ recovery NOTIFY recoveryChanged)
     Q_PROPERTY(cutora::ProxyKeeper *proxies READ proxies CONSTANT)
+    Q_PROPERTY(cutora::Smart *smart READ smart CONSTANT)
     Q_PROPERTY(cutora::Updates *updates READ updates CONSTANT)
     Q_PROPERTY(int importing READ importing NOTIFY importingChanged)
     Q_PROPERTY(int missingCount READ missingCount NOTIFY missingChanged)
@@ -43,6 +45,7 @@ public:
     QVariantList projects() const { return m_projects; }
     QVariantMap recovery() const { return m_recovery; }
     ProxyKeeper *proxies() const { return m_proxies; }
+    Smart *smart() const { return m_smart; }
     Updates *updates() const { return m_updates; }
     int importing() const { return m_importing; }
     int missingCount() const { return int(m_studio->missing().size()); }
@@ -121,6 +124,7 @@ private:
     Studio *m_studio;
     ProxyKeeper *m_proxies;
     Updates *m_updates;
+    Smart *m_smart;
     std::unique_ptr<QSettings> m_settings;
     QString m_path, m_saveState = QStringLiteral("saved");
     QVariantList m_projects;

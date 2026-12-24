@@ -16,7 +16,7 @@ endif()
 qt_add_library(cutora_app STATIC)
 qt_add_qml_module(cutora_app URI Cutora VERSION 1.0
   SOURCES studio.h studio.cpp models.h models.cpp views.h views.cpp appcontroller.h appcontroller.cpp
-          exportcontroller.h exportcontroller.cpp recorder.h recorder.cpp proxies.h proxies.cpp updates.h updates.cpp samples.h samples.cpp startup.h startup.cpp
+          exportcontroller.h exportcontroller.cpp recorder.h recorder.cpp proxies.h proxies.cpp updates.h updates.cpp smart.h smart.cpp samples.h samples.cpp startup.h startup.cpp
   QML_FILES ${QML}
   ${NO_AOT}
   DEPENDENCIES QtQuick)

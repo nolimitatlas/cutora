@@ -8,6 +8,7 @@ import "Shapes.js" as Shapes
 Rectangle {
     id: p
     property bool fullscreen: false
+    readonly property alias aimed: aim.area
     signal action(string id)
     color: Theme.panel
 
@@ -55,7 +56,7 @@ Rectangle {
                 id: pick
                 objectName: "pick"
                 anchors.fill: parent
-                visible: !p.fullscreen
+                visible: !p.fullscreen && !App.smart.aiming
                 property point from
                 property real x0
                 property real y0
@@ -88,10 +89,32 @@ Rectangle {
                 Rectangle { visible: guides.h; x: stage.ox; y: stage.oy + stage.ch / 2; width: stage.cw; height: 1; color: Theme.accent }
             }
 
+            Item { // marks what a clip should follow
+                id: aim
+                objectName: "aimBox"
+                visible: App.smart.aiming && !p.fullscreen
+                readonly property rect area: Qt.rect((x - stage.ox) / stage.cw, (y - stage.oy) / stage.ch, width / stage.cw, height / stage.ch)
+                onVisibleChanged: if (visible) { width = height = Math.round(stage.ch * 0.25); x = stage.ox + (stage.cw - width) / 2; y = stage.oy + (stage.ch - height) / 2 }
+                Rectangle { anchors.fill: parent; color: "#20ffffff"; border.color: Theme.accent; border.width: 2 }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.SizeAllCursor
+                    drag { target: aim; threshold: 0; minimumX: stage.ox - aim.width / 2; maximumX: stage.ox + stage.cw - aim.width / 2; minimumY: stage.oy - aim.height / 2; maximumY: stage.oy + stage.ch - aim.height / 2 }
+                }
+                Rectangle {
+                    x: parent.width - 7; y: parent.height - 7; width: 14; height: 14; radius: 7; color: Theme.accent
+                    MouseArea {
+                        objectName: "aimSize"
+                        anchors { fill: parent; margins: -5 }
+                        cursorShape: Qt.SizeFDiagCursor
+                        onPositionChanged: m => { const q = mapToItem(aim, m.x, m.y); aim.width = Math.max(24, Math.min(stage.cw, q.x)); aim.height = Math.max(24, Math.min(stage.ch, q.y)) }
+                    }
+                }
+            }
             Item { // frame around the selected clip
                 id: handles
                 readonly property var b: { Studio.valueTick; Studio.position; Studio.revision; return Studio.playing || p.fullscreen ? ({}) : Studio.box() }
-                visible: b.w !== undefined && !b.locked
+                visible: b.w !== undefined && !b.locked && !App.smart.aiming
                 readonly property real s: b.scale || 1
                 width: (b.w || 0) * stage.cw * s
                 height: (b.h || 0) * stage.ch * s

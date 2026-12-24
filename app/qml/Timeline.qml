@@ -83,6 +83,15 @@ Rectangle {
             Tool { glyph: "snowflake"; tip: qsTr("Freeze frame"); command: "freeze"; needs: Studio.duration > 0 }
             Tool { glyph: "bookmark"; tip: qsTr("Marker"); command: "marker"; needs: Studio.duration > 0 }
             Item { Layout.fillWidth: true }
+            RowLayout { // what the smart tools are doing
+                objectName: "smartBusy"
+                visible: App.smart.busy
+                spacing: 8
+                Layout.rightMargin: 14
+                Label { text: App.smart.label; color: Theme.dim }
+                Rectangle { implicitWidth: 90; implicitHeight: 4; radius: 2; color: Theme.field; Rectangle { height: 4; radius: 2; width: parent.width * App.smart.progress; color: Theme.accent } }
+                IconButton { glyph: "x"; size: 12; tip: qsTr("Stop"); onClicked: App.smart.cancel() }
+            }
             Tool { glyph: "magnet"; tip: qsTr("Main track magnet: no gaps between main clips"); command: "magnet"; on: Studio.magnet }
             Tool { glyph: "crosshair"; tip: qsTr("Snapping"); command: "snapping"; on: Studio.snapping }
             Tool { glyph: "link2"; tip: qsTr("Overlays move with the main clip below them"); command: "linkage"; on: Studio.linkage }

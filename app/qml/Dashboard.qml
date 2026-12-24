@@ -44,7 +44,7 @@ Item {
         PushButton { objectName: "newProject"; primary: true; glyph: "plus"; text: qsTr("New project"); implicitHeight: 36; onClicked: fresh.open() }
         PushButton { glyph: "folderOpen"; text: qsTr("Open file"); implicitHeight: 36; onClicked: openDialog.open() }
         Item { Layout.fillWidth: true }
-        Label { visible: App.projects.length > 0; text: qsTr("%n project(s)", "", d.shown.length); color: Theme.dim }
+        Label { visible: App.projects.length > 0; text: d.shown.length === 1 ? qsTr("1 project") : qsTr("%1 projects").arg(d.shown.length); color: Theme.dim }
     }
 
     GridView {

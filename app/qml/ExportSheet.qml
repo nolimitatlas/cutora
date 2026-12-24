@@ -168,7 +168,7 @@ Sheet {
             Item { Layout.fillWidth: true }
             PushButton { text: qsTr("Back"); onClicked: { Exporter.reset(); ex.freshName() } }
             PushButton { visible: !!done.r.ok && !Theme.touch; text: qsTr("Show in folder"); onClicked: App.showInFolder(done.r.path) }
-            PushButton { visible: !!done.r.ok; primary: true; text: qsTr("Play"); onClicked: Qt.openUrlExternally(done.r.open.startsWith("content:") ? done.r.open : App.fileUrl(done.r.open)) }
+            PushButton { visible: !!done.r.ok && Qt.platform.os !== "ios"; primary: true; text: qsTr("Play"); onClicked: Qt.openUrlExternally(done.r.open.startsWith("content:") ? done.r.open : App.fileUrl(done.r.open)) }
         }
     }
     Sheet {

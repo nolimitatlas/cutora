@@ -12,7 +12,7 @@ Last updated: 24 December 2026. Version 0.1.0, not yet released.
 | 4 Advanced editing | Mostly done; see "Next" |
 | 5 Assets | Started: effects, transitions, filters, text styles. No sound effects yet |
 | 6 Local AI | Not started |
-| 7 Mobile | Not started |
+| 7 Mobile | Android built and started on an emulator; iOS prepared, not yet built (needs a Mac: GitHub builds it) |
 | 8 Optimisation | Playback done, export speed not yet |
 | 9 Packaging | Started: a portable Windows zip (`tools/package_windows.sh`, 90 MB, 243 MB unpacked). No installer, not code-signed |
 
@@ -30,7 +30,7 @@ What CapCut charges for is taken from [RESEARCH.md](RESEARCH.md), which also giv
 | Colour wheels, curves, HSL, LUT | Price not checked | Yes |
 | Stabilisation, scene splitting, beat marks, pause removal, matching by sound | Price not checked | Yes |
 | Templates, stock music, sound effects | Large online library | Text styles and filters only |
-| Phones | Yes | Not yet |
+| Phones | Yes | Android and iPhone versions, new and lightly tested |
 
 ## Next
 
@@ -75,3 +75,21 @@ Sound through real speakers, microphone recording, full-screen preview, HDR foot
 ## Changes to bundled libraries
 
 - miniaudio 0.11.22 has one change, marked "Cutora patch" in `third_party/miniaudio/miniaudio.h`. It undid a COM initialisation even when that had failed. On Qt's main thread, where COM is already single-threaded, this ended COM and unloaded the Windows sound DLL, crashing Cutora at start whenever a real sound card was used. `tst_audio realDeviceKeepsCom` crashes without the change.
+
+## Phones and tablets
+
+One interface for all screens: below 840 px wide or 560 high the editor puts the picture on top, the timeline below and a tool bar at the bottom (a rail at the side when held sideways); the library and inspector slide up over the timeline. On touch screens controls are larger, a finger scrolls the timeline, two fingers zoom, a long press opens menus, and dialogs shrink to fit and scroll. `tst_screens` checks phone (360×640, 412×892), sideways and tablet sizes on the desktop in touch mode.
+
+Android (`tools/build_android.sh`, 93 MB APK, arm64):
+- Checked in the Android 15 emulator: installs, starts, sound output opens, the project list and the new project dialog draw and fit the phone.
+- Not yet checked on Android: the editor itself, importing from the phone's file picker, playback, export to the gallery and hardware encoding. The emulator needs about 2 GB of memory and this computer ran out while testing.
+- The emulator's software graphics (SwiftShader) draw Qt's rectangles as triangles; with the computer's graphics chip they are correct. Real phones use their own graphics chips.
+- Before Android 10, exports stay in the app's own folder.
+- 32-bit phones (armeabi-v7a) are not built.
+- Cutora's signing key is in ~/cutora-tools/android/signing. Updates must be signed with it: keep a copy.
+
+iOS:
+- Prepared but never built: needs Apple's tools, so `.github/workflows/ios.yml` builds it on GitHub's Macs once the repository is there. The first run may well need fixes.
+- Installed by sideloading (Sideloadly, AltStore) with the user's Apple ID; a free ID needs re-signing every 7 days.
+- Imported files are copied into the app's folder, since iOS may take back access to the originals.
+

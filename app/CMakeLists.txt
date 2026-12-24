@@ -31,6 +31,22 @@ qt_add_resources(cutora_app app_icons PREFIX /cutora/assets BASE ${PROJECT_SOURC
 
 qt_add_executable(cutora WIN32 main.cpp)
 target_link_libraries(cutora PRIVATE cutora_app cutora_appplugin)
+if(IOS) # built on a Mac: see .github/workflows/ios.yml
+  set(icons ${PROJECT_SOURCE_DIR}/ios/Assets.xcassets)
+  target_sources(cutora PRIVATE ${icons})
+  set_source_files_properties(${icons} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+  set_target_properties(cutora PROPERTIES
+    MACOSX_BUNDLE TRUE
+    MACOSX_BUNDLE_INFO_PLIST ${PROJECT_SOURCE_DIR}/ios/Info.plist
+    MACOSX_BUNDLE_GUI_IDENTIFIER org.cutora.app
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION}
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+    OUTPUT_NAME Cutora
+    XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER org.cutora.app
+    XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME AppIcon
+    XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2" # iPhone and iPad
+    XCODE_ATTRIBUTE_IPHONEOS_DEPLOYMENT_TARGET 16.0)
+endif()
 if(ANDROID) # see tools/build_android.sh
   set(ff)
   foreach(l avformat avcodec swscale swresample avutil)

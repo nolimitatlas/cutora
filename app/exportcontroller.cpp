@@ -116,6 +116,11 @@ void ExportController::start(const QVariantMap &m)
                 path = (QFileInfo(path).suffix() == "mp4" || QFileInfo(path).suffix() == "mov" || QFileInfo(path).suffix() == "webm" ? QStringLiteral("Movies/Cutora/") : QStringLiteral("Music/Cutora/")) + QFileInfo(path).fileName();
             }
 #endif
+#ifdef Q_OS_IOS // the app's Documents folder, as the Files app shows it
+        const QString docs = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+        if (path.startsWith(docs))
+            path = QStringLiteral("Files › On My iPhone › Cutora") + path.mid(docs.size()).replace('/', QStringLiteral(" › "));
+#endif
         QMetaObject::invokeMethod(this, [this, r, path, open] {
             m_running = false;
             m_progress = r.ok ? 1 : m_progress;

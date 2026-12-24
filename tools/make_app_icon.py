@@ -3,6 +3,7 @@
     make_app_icon.py   (needs Pillow)
 
 - assets/brand/icon.png: the rounded square with the black around it made transparent, 1024 px.
+- ios/Assets.xcassets: the iPhone and iPad icon, square; iOS rounds the corners.
 - android/res/mipmap-*: Android launcher icons. An adaptive icon (Android 8 and later) is two layers that
   each launcher crops to its own shape (circle, squircle...), keeping only the middle 66 of 108 units
   safe; the logo is placed inside that, on the square's own dark colour, so nothing is cut off.
@@ -66,3 +67,14 @@ for name, dpi in (("mdpi", 1), ("hdpi", 1.5), ("xhdpi", 2), ("xxhdpi", 3), ("xxx
     '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
     '</adaptive-icon>\n')
 print("background colour", colour, "icon box", bbox)
+
+# iOS: one opaque 1024 px square; the system rounds its corners itself.
+ios = root / "ios/Assets.xcassets/AppIcon.appiconset"
+ios.mkdir(parents=True, exist_ok=True)
+flat = Image.new("RGBA", (1024, 1024), colour + (255,))
+logo = round(1024 * 0.92)
+flat.alpha_composite(inside.resize((logo, logo), Image.LANCZOS), ((1024 - logo) // 2, (1024 - logo) // 2))
+flat.convert("RGB").save(ios / "icon-1024.png")
+(ios / "Contents.json").write_text('{\n  "images" : [ { "filename" : "icon-1024.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" } ],\n'
+                                   '  "info" : { "author" : "xcode", "version" : 1 }\n}\n')
+(root / "ios/Assets.xcassets/Contents.json").write_text('{\n  "info" : { "author" : "xcode", "version" : 1 }\n}\n')

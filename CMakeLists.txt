@@ -29,8 +29,16 @@ foreach(l avformat avcodec swscale swresample avutil)
   find_library(FF_${l} NAMES ${l} PATHS ${FFMPEG_DIR}/lib REQUIRED NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
   target_link_libraries(ffmpeg INTERFACE ${FF_${l}})
 endforeach()
+if(IOS) # FFmpeg is linked in statically there (tools/build_ffmpeg_ios.sh), with what it uses from the system
+  target_link_libraries(ffmpeg INTERFACE z bz2 iconv "-framework VideoToolbox" "-framework CoreMedia" "-framework CoreVideo"
+                        "-framework AudioToolbox" "-framework CoreFoundation" "-framework CoreServices" "-framework Security")
+endif()
 
 add_library(miniaudio STATIC third_party/miniaudio/miniaudio.c)
+if(IOS) # miniaudio talks to AVAudioSession there, which is Objective-C
+  set_source_files_properties(third_party/miniaudio/miniaudio.c PROPERTIES COMPILE_OPTIONS "-xobjective-c")
+  target_link_libraries(miniaudio PUBLIC "-framework AVFoundation" "-framework AudioToolbox" "-framework Foundation")
+endif()
 
 add_library(cutora_engine STATIC
   engine/media/ffmpeg.h engine/media/worker.h engine/media/picture.h engine/media/probe.h engine/media/probe.cpp
@@ -60,7 +68,7 @@ target_precompile_headers(cutora_engine PRIVATE <QtGui> <vector> <memory> <algor
 
 add_subdirectory(app)
 
-if(NOT ANDROID) # a phone gets only the app
+if(NOT ANDROID AND NOT IOS) # a phone gets only the app
   add_executable(cutora-cli cli/main.cpp)
   target_link_libraries(cutora-cli PRIVATE cutora_engine)
   enable_testing()

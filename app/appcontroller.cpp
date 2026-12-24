@@ -547,8 +547,21 @@ void AppController::importFiles(const QList<QUrl> &urls, bool addToTimeline, dou
     m_pool.start([this, files, addToTimeline, at, project = m_path] {
         QList<Media> found;
         QStringList errors;
-        for (const QString &f : files) {
+        for (QString f : files) {
             QString error;
+#ifdef Q_OS_IOS
+            // The file picker lends files for a while, or hands over a copy iOS may later clear away: keep a
+            // copy of our own so the project does not lose its media. The original is left as it was.
+            const QString keep = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/Cutora/Media";
+            if (!f.startsWith(keep)) {
+                QDir().mkpath(keep);
+                QString to = keep + "/" + QFileInfo(f).fileName();
+                for (int i = 2; QFile::exists(to); ++i)
+                    to = keep + "/" + QFileInfo(f).completeBaseName() + " " + QString::number(i) + "." + QFileInfo(f).suffix();
+                if (QFile::copy(f, to))
+                    f = to;
+            }
+#endif
             if (auto m = probeMedia(f, &error))
                 found.append(*m);
             else

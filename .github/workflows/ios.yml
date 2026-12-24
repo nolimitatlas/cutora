@@ -1,0 +1,72 @@
+# Builds the iPhone and iPad app on one of GitHub's Macs: apps for iOS can only be built with Apple's
+# tools. The result, Cutora-VERSION-ios.ipa, is unsigned: install it with a sideloading tool such as
+# Sideloadly or AltStore, which sign it with your own Apple ID (see README).
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # to attach the app to a release
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Qt for iOS, and for the Mac as host
+        run: |
+          python3 -m pip install --quiet aqtinstall
+          # The Mac build of Qt provides the tools (shader and QML compilers) the iOS build runs.
+          python3 -m aqt install-qt mac desktop 6.12.1 clang_64 -O "$HOME/Qt" -m qtshadertools qtimageformats
+          python3 -m aqt install-qt mac ios 6.12.1 ios -O "$HOME/Qt" -m qtshadertools qtimageformats \
+            || python3 -m aqt install-qt all_os ios 6.12.1 ios -O "$HOME/Qt" -m qtshadertools qtimageformats
+          ls "$HOME/Qt/6.12.1"
+
+      - name: Cached FFmpeg
+        id: ffmpeg
+        uses: actions/cache@v4
+        with:
+          path: ffmpeg-ios
+          key: ffmpeg-ios-8.1.4-${{ hashFiles('tools/build_ffmpeg_ios.sh') }}
+
+      - name: FFmpeg for iOS
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: |
+          command -v gpg || brew install gnupg
+          sh tools/build_ffmpeg_ios.sh ffmpeg-ios
+
+      - name: Build
+        run: |
+          Q="$HOME/Qt/6.12.1"
+          cmake -S . -B build-ios -G Xcode \
+            -DCMAKE_TOOLCHAIN_FILE="$Q/ios/lib/cmake/Qt6/qt.toolchain.cmake" -DQT_HOST_PATH="$Q/macos" \
+            -DFFMPEG_DIR="$PWD/ffmpeg-ios" -DCUTORA_RELEASE=ON \
+            -DCUTORA_UPDATE_URL="https://api.github.com/repos/${{ github.repository }}/releases/latest"
+          cmake --build build-ios --config Release -- -sdk iphoneos CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+
+      - name: Package
+        run: |
+          VERSION=$(sed -n 's/^project(Cutora VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          APP=$(find build-ios -name "Cutora.app" -path "*Release-iphoneos*" | head -1)
+          test -n "$APP"
+          mkdir Payload && cp -R "$APP" Payload/
+          zip -qr "Cutora-$VERSION-ios.ipa" Payload
+          ls -la *.ipa
+          echo "IPA=Cutora-$VERSION-ios.ipa" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cutora-ios
+          path: ${{ env.IPA }}
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF_NAME}" "$IPA" --clobber

@@ -10,8 +10,8 @@ AbstractButton {
     property bool on: false
     property int size: 16
     property color tint: on ? Theme.accent : Theme.text
-    implicitWidth: b.text ? row.implicitWidth + 18 : 28
-    implicitHeight: 28
+    implicitWidth: b.text ? row.implicitWidth + 18 : Theme.control
+    implicitHeight: Theme.control
     focusPolicy: Qt.TabFocus
     hoverEnabled: true
     Accessible.name: tip || text

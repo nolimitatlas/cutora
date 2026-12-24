@@ -22,12 +22,13 @@ cutora_test(tst_player cutora_engine)
 cutora_test(tst_updates cutora_app)
 cutora_test(tst_app cutora_app cutora_appplugin)
 cutora_test(tst_project cutora_app cutora_appplugin)
+cutora_test(tst_screens cutora_app cutora_appplugin)
 
 set(FIXTURES ${CMAKE_BINARY_DIR}/fixtures)
-foreach(t tst_media tst_render tst_audio tst_analysis tst_export tst_player tst_app tst_project)
+foreach(t tst_media tst_render tst_audio tst_analysis tst_export tst_player tst_app tst_project tst_screens)
   target_compile_definitions(${t} PRIVATE CUTORA_FIXTURES="${FIXTURES}" CUTORA_OUT="${CMAKE_BINARY_DIR}")
 endforeach()
-set_tests_properties(tst_player tst_app tst_project PROPERTIES ENVIRONMENT "CUTORA_AUDIO=null")
+set_tests_properties(tst_player tst_app tst_project tst_screens PROPERTIES ENVIRONMENT "CUTORA_AUDIO=null")
 set_tests_properties(tst_player PROPERTIES RUN_SERIAL TRUE) # measures real time
 
 if(WIN32)

@@ -15,7 +15,8 @@ Rectangle {
     property real snapLine: -1     // seconds; where something has snapped to
     property bool dragging: false
     property real frozenPad: 0
-    readonly property real headW: 104
+    readonly property bool narrow: width < 640 // a phone: smaller track heads, a tool row that scrolls
+    readonly property real headW: narrow ? 44 : 104
     readonly property real minPps: Math.max(0.02, Math.min(60, (view.width - 40) / Math.max(1, Studio.duration) * 0.5))
     readonly property real maxPps: Studio.fps * 24
     readonly property real contentW: Studio.duration * pps + view.width * 0.6
@@ -68,10 +69,20 @@ Rectangle {
     Item {
         id: tools
         width: parent.width
-        height: 36
+        height: Theme.control + 8
         Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
+        Flickable {
+            id: toolFlick
+            anchors.fill: parent
+            clip: true
+            contentWidth: toolRow.width + 18
+            interactive: contentWidth > width
+            boundsBehavior: Flickable.StopAtBounds
         RowLayout {
-            anchors { fill: parent; leftMargin: 8; rightMargin: 10 }
+            id: toolRow
+            x: 8
+            width: Math.max(toolFlick.width - 18, implicitWidth)
+            height: parent.height
             spacing: 2
             component Tool: IconButton { property bool needs: true; enabled: needs; onClicked: tl.action(command) }
             readonly property bool any: Studio.selection.length > 0
@@ -98,6 +109,7 @@ Rectangle {
             Rectangle { implicitWidth: 1; implicitHeight: 18; color: Theme.line; Layout.margins: 4 }
             Tool { glyph: "zoomOut"; tip: qsTr("Zoom out"); command: "zoomOut" }
             Slide {
+                visible: !tl.narrow // two fingers zoom on a phone
                 implicitWidth: 110
                 from: Math.log(tl.minPps); to: Math.log(tl.maxPps); origin: from
                 value: Math.log(tl.pps)
@@ -105,6 +117,7 @@ Rectangle {
             }
             Tool { glyph: "zoomIn"; tip: qsTr("Zoom in"); command: "zoomIn" }
             Tool { glyph: "maximize"; tip: qsTr("Fit everything"); command: "zoomFit" }
+        }
         }
     }
 
@@ -126,8 +139,26 @@ Rectangle {
                 height: lane.h
                 Rectangle { anchors { fill: parent; rightMargin: 1 } color: over.hovered ? Theme.hover : "transparent" }
                 HoverHandler { id: over }
-                Icon { x: 9; anchors.verticalCenter: parent.verticalCenter; size: 13; color: Theme.faint; name: ({ video: head.modelData.main ? "film" : "layers", text: "type", effect: "sparkles", audio: "music" })[head.modelData.kind] }
+                Icon { x: tl.narrow ? (tl.headW - 15) / 2 : 9; anchors.verticalCenter: parent.verticalCenter; size: tl.narrow ? 15 : 13; color: Theme.faint; name: ({ video: head.modelData.main ? "film" : "layers", text: "type", effect: "sparkles", audio: "music" })[head.modelData.kind] }
+                MouseArea { // a phone has no room for the flags: they move into a menu
+                    objectName: "trackHead:" + head.index
+                    anchors.fill: parent
+                    visible: tl.narrow
+                    onClicked: flags.popup()
+                    PopMenu {
+                        id: flags
+                        PopItem { text: head.modelData.locked ? qsTr("Unlock track") : qsTr("Lock track"); onTriggered: Studio.setTrack(head.index, "locked", !head.modelData.locked) }
+                        PopItem { visible: head.modelData.kind !== "audio"; text: head.modelData.hidden ? qsTr("Show track") : qsTr("Hide track"); onTriggered: Studio.setTrack(head.index, "hidden", !head.modelData.hidden) }
+                        PopItem { visible: head.modelData.kind === "audio" || head.modelData.kind === "video"; text: head.modelData.muted ? qsTr("Unmute track") : qsTr("Mute track"); onTriggered: Studio.setTrack(head.index, "muted", !head.modelData.muted) }
+                    }
+                }
+                Rectangle { // what the hidden flags would show
+                    visible: tl.narrow && (head.modelData.locked || head.modelData.hidden || head.modelData.muted)
+                    anchors { right: parent.right; rightMargin: 5; top: parent.top; topMargin: 5 }
+                    width: 6; height: 6; radius: 3; color: Theme.accent
+                }
                 Row {
+                    visible: !tl.narrow
                     anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
                     component Flag: IconButton { implicitWidth: 21; implicitHeight: 22; size: 13 }
                     Flag {
@@ -233,10 +264,19 @@ Rectangle {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             property point from
             property bool framing: false
-            onPressed: m => { tl.forceActiveFocus(); from = Qt.point(m.x + tl.scrollX, m.y); framing = false }
+            property bool panning: false
+            property point at0
+            property point scroll0
+            onPressed: m => { tl.forceActiveFocus(); from = Qt.point(m.x + tl.scrollX, m.y); at0 = Qt.point(m.x, m.y); scroll0 = Qt.point(tl.scrollX, tl.scrollY); framing = false; panning = false }
             onPositionChanged: m => {
                 if (!(m.buttons & Qt.LeftButton)) return
-                if (!framing && Math.hypot(m.x + tl.scrollX - from.x, m.y - from.y) < 5) return
+                if (!framing && !panning && Math.hypot(m.x - at0.x, m.y - at0.y) < (Theme.touch ? 10 : 5)) return
+                if (Theme.touch) { // a finger scrolls; a mouse draws a selection frame
+                    panning = true
+                    tl.scrollX = Math.max(0, Math.min(tl.maxX, scroll0.x - (m.x - at0.x)))
+                    tl.scrollY = Math.max(0, Math.min(tl.maxY, scroll0.y - (m.y - at0.y)))
+                    return
+                }
                 framing = true
                 frame.a = from.x - tl.scrollX; frame.b = m.x; frame.c = from.y; frame.d = m.y
                 const y0 = Math.min(from.y, m.y) - tl.pad + tl.scrollY, y1 = Math.max(from.y, m.y) - tl.pad + tl.scrollY
@@ -245,8 +285,9 @@ Rectangle {
                 Studio.selectArea(tl.timeAt(Math.min(frame.a, frame.b)), tl.timeAt(Math.max(frame.a, frame.b)), first, last)
             }
             onReleased: framing = false
+            onPressAndHold: m => { if (Theme.touch && !panning) emptyMenu.popup() }
             onClicked: m => {
-                if (framing) return
+                if (framing || panning) return
                 Studio.clearSelection()
                 Studio.pause()
                 Studio.seek(tl.timeAt(m.x))
@@ -365,6 +406,13 @@ Rectangle {
         }
     }
 
+    PinchHandler { // two fingers zoom around the point between them
+        objectName: "pinch"
+        target: null
+        property real pps0
+        onActiveChanged: if (active) pps0 = tl.pps
+        onActiveScaleChanged: if (active) tl.zoomTo(pps0 * activeScale, Math.max(0, centroid.position.x - tl.headW))
+    }
     WheelHandler {
         acceptedModifiers: Qt.KeyboardModifierMask
         acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad

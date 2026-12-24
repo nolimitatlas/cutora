@@ -2,8 +2,30 @@
 #include "studio.h"
 #include <QDir>
 #include <QStandardPaths>
+#ifdef Q_OS_ANDROID
+#include <QFileInfo>
+#include <QJniObject>
+#include <QtCore/qnativeinterface.h>
+#include <QCoreApplication>
+#endif
 
 namespace cutora {
+
+#ifdef Q_OS_ANDROID
+// Hands a finished export to the phone's media store (android/src/org/cutora/Gallery.java), where the
+// gallery finds it; the app's own Movies folder is private. Returns the new content:// address or "".
+static QString publish(const QString &path)
+{
+    static const QHash<QString, QString> mime{{"mp4", "video/mp4"}, {"mov", "video/quicktime"}, {"webm", "video/webm"},
+                                              {"mp3", "audio/mpeg"}, {"m4a", "audio/mp4"}, {"wav", "audio/wav"}, {"flac", "audio/flac"}};
+    const QString type = mime.value(QFileInfo(path).suffix().toLower());
+    if (type.isEmpty())
+        return {};
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    return QJniObject::callStaticMethod<jstring>("org/cutora/Gallery", "publish", "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+                                                 context.object(), QJniObject::fromString(path).object<jstring>(), QJniObject::fromString(type).object<jstring>()).toString();
+}
+#endif
 
 ExportController *ExportController::instance()
 {
@@ -86,10 +108,18 @@ void ExportController::start(const QVariantMap &m)
                 emit progressed();
             }, Qt::QueuedConnection);
         }, &m_cancel);
-        QMetaObject::invokeMethod(this, [this, r, path = s.path] {
+        QString path = s.path, open = s.path;
+#ifdef Q_OS_ANDROID
+        if (r.ok)
+            if (const QString uri = publish(path); !uri.isEmpty()) {
+                open = uri;
+                path = (QFileInfo(path).suffix() == "mp4" || QFileInfo(path).suffix() == "mov" || QFileInfo(path).suffix() == "webm" ? QStringLiteral("Movies/Cutora/") : QStringLiteral("Music/Cutora/")) + QFileInfo(path).fileName();
+            }
+#endif
+        QMetaObject::invokeMethod(this, [this, r, path, open] {
             m_running = false;
             m_progress = r.ok ? 1 : m_progress;
-            m_result = {{"ok", r.ok}, {"cancelled", r.cancelled}, {"error", r.error}, {"encoder", r.encoder}, {"bytes", double(r.bytes)}, {"seconds", r.seconds}, {"path", path}};
+            m_result = {{"ok", r.ok}, {"cancelled", r.cancelled}, {"error", r.error}, {"encoder", r.encoder}, {"bytes", double(r.bytes)}, {"seconds", r.seconds}, {"path", path}, {"open", open}};
             emit progressed();
             emit changed();
             emit finished(r.ok);

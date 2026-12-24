@@ -12,7 +12,7 @@ ComboBox {
     model: options
     textRole: "label"
     valueRole: "id"
-    implicitHeight: 28
+    implicitHeight: Theme.control
     implicitWidth: 140
     focusPolicy: Qt.TabFocus
     font.pixelSize: Theme.normal

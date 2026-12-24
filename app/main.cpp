@@ -7,6 +7,13 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #endif
+#ifdef Q_OS_ANDROID
+#include <QJniEnvironment>
+#include <QJniObject>
+extern "C" {
+#include <libavcodec/jni.h>
+}
+#endif
 Q_IMPORT_QML_PLUGIN(CutoraPlugin)
 
 #ifdef Q_OS_WIN
@@ -35,6 +42,12 @@ int main(int argc, char **argv)
     QGuiApplication::setApplicationName("Cutora");
     QGuiApplication::setApplicationVersion(CUTORA_VERSION);
     QGuiApplication q(argc, argv);
+#ifdef Q_OS_ANDROID
+    // FFmpeg reaches the phone's video encoder and decoder (MediaCodec) through Java.
+    av_jni_set_java_vm(QJniEnvironment::javaVM(), nullptr);
+    const QJniObject context = QNativeInterface::QAndroidApplication::context();
+    av_jni_set_android_app_ctx(context.object(), nullptr);
+#endif
     QCommandLineParser p;
     p.addHelpOption();
     p.addVersionOption();

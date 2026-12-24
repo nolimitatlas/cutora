@@ -25,7 +25,11 @@ template<auto Fn> struct FreeVal {
     template<class T> void operator()(T *p) const { Fn(p); }
 };
 
-using Format = std::unique_ptr<AVFormatContext, FreePtr<avformat_close_input>>;
+void closeInput(AVFormatContext *f); // also frees a reader of our own, see openInput
+struct CloseInput {
+    void operator()(AVFormatContext *f) const { closeInput(f); }
+};
+using Format = std::unique_ptr<AVFormatContext, CloseInput>;
 using Codec = std::unique_ptr<AVCodecContext, FreePtr<avcodec_free_context>>;
 using Frame = std::unique_ptr<AVFrame, FreePtr<av_frame_free>>;
 using Packet = std::unique_ptr<AVPacket, FreePtr<av_packet_free>>;
@@ -43,7 +47,8 @@ inline QString errorText(int code)
     return QString::fromUtf8(buf);
 }
 
-// Opens a file and reads its stream information; null on failure.
+// Opens a file and reads its stream information; null on failure. Android's content:// addresses, which
+// is what its file picker gives, are read through QFile, which understands them.
 Format openInput(const QString &path, QString *error = nullptr);
 int displayRotation(const AVStream *s); // clockwise: 0, 90, 180, 270
 

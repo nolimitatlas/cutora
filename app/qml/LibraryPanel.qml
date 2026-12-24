@@ -75,11 +75,11 @@ Rectangle {
             id: mouse
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            preventStealing: true
+            preventStealing: !Theme.touch // a finger dragging over the tiles scrolls them instead
             property point grab
             onPressed: m => grab = Qt.point(m.x, m.y)
             onPositionChanged: m => {
-                if (!(m.buttons & Qt.LeftButton) || (!carried.held && Math.hypot(m.x - grab.x, m.y - grab.y) < 6)) return
+                if (Theme.touch || !(m.buttons & Qt.LeftButton) || (!carried.held && Math.hypot(m.x - grab.x, m.y - grab.y) < 6)) return
                 const p = mapToItem(tile.Overlay.overlay, m.x, m.y)
                 carried.Drag.hotSpot = grab
                 carried.x = p.x - grab.x; carried.y = p.y - grab.y
@@ -89,11 +89,13 @@ Rectangle {
             onCanceled: if (carried.held) { carried.Drag.cancel(); carried.held = false }
             onClicked: m => m.button === Qt.RightButton ? tile.menuWanted() : tile.chosen(m.modifiers)
             onDoubleClicked: m => { if (m.button === Qt.LeftButton) tile.activated() }
+            onPressAndHold: if (Theme.touch) tile.menuWanted()
         }
         Rectangle {
             anchors { right: art.right; bottom: art.bottom; margins: 5 }
-            visible: over.hovered
-            width: 22; height: 22; radius: 11; color: Theme.accent
+            visible: over.hovered || Theme.touch
+            readonly property int d: Theme.touch ? 32 : 22
+            width: d; height: d; radius: d / 2; color: Theme.accent
             Icon { anchors.centerIn: parent; name: "plus"; size: 14; color: Theme.accentInk }
             MouseArea { objectName: "add:" + tile.label; anchors.fill: parent; onClicked: tile.activated() }
         }

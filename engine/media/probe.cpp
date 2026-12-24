@@ -1,6 +1,7 @@
 #include "probe.h"
 #include "ffmpeg.h"
 #include "picture.h"
+#include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
 #include <atomic>
@@ -9,10 +10,67 @@ namespace cutora {
 
 namespace ff {
 
+namespace {
+int readFile(void *opaque, uint8_t *buf, int size)
+{
+    const qint64 n = static_cast<QFile *>(opaque)->read(reinterpret_cast<char *>(buf), size);
+    return n > 0 ? int(n) : n == 0 ? AVERROR_EOF : AVERROR(EIO);
+}
+int64_t seekFile(void *opaque, int64_t offset, int whence)
+{
+    auto *f = static_cast<QFile *>(opaque);
+    switch (whence & ~AVSEEK_FORCE) {
+    case AVSEEK_SIZE: return f->size();
+    case SEEK_SET: break;
+    case SEEK_CUR: offset += f->pos(); break;
+    case SEEK_END: offset += f->size(); break;
+    default: return AVERROR(EINVAL);
+    }
+    return f->seek(offset) ? offset : AVERROR(EIO);
+}
+} // namespace
+
+void closeInput(AVFormatContext *f)
+{
+    if (!f)
+        return;
+    AVIOContext *own = (f->flags & AVFMT_FLAG_CUSTOM_IO) ? f->pb : nullptr;
+    avformat_close_input(&f);
+    if (own) {
+        delete static_cast<QFile *>(own->opaque);
+        av_freep(&own->buffer);
+        avio_context_free(&own);
+    }
+}
+
 Format openInput(const QString &path, QString *error)
 {
     AVFormatContext *raw = nullptr;
-    int r = avformat_open_input(&raw, path.toUtf8().constData(), nullptr, nullptr);
+    int r = 0;
+    if (path.startsWith(QLatin1String("content:"))) {
+        auto *file = new QFile(path);
+        raw = avformat_alloc_context();
+        if (!file->open(QIODevice::ReadOnly) || !raw) {
+            delete file;
+            avformat_free_context(raw);
+            if (error)
+                *error = QStringLiteral("%1 cannot be opened.").arg(path);
+            return nullptr;
+        }
+        const int size = 1 << 16;
+        auto *buffer = static_cast<unsigned char *>(av_malloc(size));
+        raw->pb = avio_alloc_context(buffer, size, 0, file, readFile, nullptr, seekFile);
+        raw->flags |= AVFMT_FLAG_CUSTOM_IO;
+        AVIOContext *pb = raw->pb;
+        r = avformat_open_input(&raw, nullptr, nullptr, nullptr);
+        if (r < 0) { // FFmpeg has freed the format context, not our reader
+            delete file;
+            av_freep(&pb->buffer);
+            avio_context_free(&pb);
+        }
+    } else {
+        r = avformat_open_input(&raw, path.toUtf8().constData(), nullptr, nullptr);
+    }
     Format fmt(raw);
     if (r >= 0)
         r = avformat_find_stream_info(fmt.get(), nullptr);
@@ -95,15 +153,18 @@ std::optional<Media> probeMedia(const QString &path, QString *error)
     if (!fi.isFile())
         return fail(QStringLiteral("%1 was not found.").arg(fi.fileName()));
 
+    // Android's content:// addresses stay as they are; QFileInfo gives their display name and size.
+    const bool content = path.startsWith(QLatin1String("content:"));
     Media m;
     m.id = newId();
-    m.path = fi.absoluteFilePath();
+    m.path = content ? path : fi.absoluteFilePath();
     m.name = fi.fileName();
     m.fileSize = fi.size();
 
     // Animated GIFs are treated as video; everything else Qt can read is a still.
     const QString ext = fi.suffix().toLower();
-    if (kImages.contains(ext) && !(ext == "gif" && QImageReader(path).imageCount() > 1)) {
+    const bool still = kImages.contains(ext) || (ext.isEmpty() && content && QImageReader(path).canRead()); // no name to go by
+    if (still && !(ext == "gif" && QImageReader(path).imageCount() > 1)) {
         QImageReader r(path);
         QSize s = r.size();
         if (r.transformation() & QImageIOHandler::TransformationRotate90)

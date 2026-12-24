@@ -522,7 +522,8 @@ QJsonObject Project::toJson(const QString &projectDir) const
                       {"duration", m.duration}, {"width", m.width}, {"height", m.height}, {"fps", m.fps},
                       {"hasAudio", m.hasAudio}, {"hasAlpha", m.hasAlpha}, {"codec", m.codec}, {"fileSize", m.fileSize}};
         if (!projectDir.isEmpty()) // lets a folder be moved between computers
-            o["relative"] = QDir(projectDir).relativeFilePath(m.path);
+            if (!m.path.startsWith(QLatin1String("content:"))) // an Android address is not a place on disk
+                o["relative"] = QDir(projectDir).relativeFilePath(m.path);
         jm.append(o);
     }
     for (const Track &t : tracks) {

@@ -7,7 +7,7 @@ MenuItem {
     objectName: "item:" + text
     property string action_   // shortcut to show
     property bool danger: false
-    implicitHeight: visible ? 28 : 0
+    implicitHeight: visible ? (Theme.touch ? 44 : 28) : 0
     implicitWidth: label.implicitWidth + keys.implicitWidth + 60
     contentItem: Item {
         Label {

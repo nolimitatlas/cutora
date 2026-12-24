@@ -31,3 +31,18 @@ qt_add_resources(cutora_app app_icons PREFIX /cutora/assets BASE ${PROJECT_SOURC
 
 qt_add_executable(cutora WIN32 main.cpp)
 target_link_libraries(cutora PRIVATE cutora_app cutora_appplugin)
+if(ANDROID) # see tools/build_android.sh
+  set(ff)
+  foreach(l avformat avcodec swscale swresample avutil)
+    list(APPEND ff ${FFMPEG_DIR}/lib/lib${l}.so)
+  endforeach()
+  math(EXPR code "${PROJECT_VERSION_MAJOR} * 10000 + ${PROJECT_VERSION_MINOR} * 100 + ${PROJECT_VERSION_PATCH}")
+  set_target_properties(cutora PROPERTIES
+    QT_ANDROID_PACKAGE_NAME org.cutora.app
+    QT_ANDROID_APP_NAME Cutora
+    QT_ANDROID_VERSION_NAME ${PROJECT_VERSION}
+    QT_ANDROID_VERSION_CODE ${code}
+    QT_ANDROID_TARGET_SDK_VERSION 37
+    QT_ANDROID_PACKAGE_SOURCE_DIR ${PROJECT_SOURCE_DIR}/android
+    QT_ANDROID_EXTRA_LIBS "${ff}")
+endif()

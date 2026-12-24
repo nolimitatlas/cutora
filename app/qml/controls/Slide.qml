@@ -5,7 +5,7 @@ import Cutora
 Slider {
     id: s
     property real origin: from // where the coloured part starts
-    implicitHeight: 20
+    implicitHeight: Theme.touch ? 36 : 20
     implicitWidth: 120
     padding: 0
     focusPolicy: Qt.TabFocus
@@ -22,8 +22,9 @@ Slider {
         }
     }
     handle: Rectangle {
-        x: s.position * (s.width - 12); y: s.height / 2 - 6
-        width: 12; height: 12; radius: 6
+        x: s.position * (s.width - width); y: s.height / 2 - r
+        readonly property real r: Theme.touch ? 10 : 6
+        width: 2 * r; height: 2 * r; radius: r
         color: Theme.dark ? "#f2f2f4" : "#ffffff"
         border.color: s.visualFocus || s.pressed ? Theme.accent : Theme.outline
         border.width: s.visualFocus || s.pressed ? 2 : 1

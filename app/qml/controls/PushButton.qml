@@ -8,7 +8,7 @@ AbstractButton {
     property bool danger: false
     property string glyph
     readonly property color ink: primary ? Theme.accentInk : danger ? Theme.danger : Theme.text
-    implicitHeight: 30
+    implicitHeight: Theme.button
     implicitWidth: row.implicitWidth + 26
     focusPolicy: Qt.TabFocus
     hoverEnabled: true

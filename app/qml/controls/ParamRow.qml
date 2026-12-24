@@ -17,7 +17,7 @@ RowLayout {
     readonly property real value: { Studio.valueTick; return Studio.param(pid) }
     readonly property int keyed: { Studio.valueTick; return keyable ? Studio.keyState(pid) : 0 }
     spacing: 6
-    implicitHeight: 28
+    implicitHeight: Theme.touch ? 44 : 28
 
     Label {
         text: r.label

@@ -30,10 +30,14 @@ QtObject {
     readonly property color textClip: dark ? "#5a4691" : "#b7a6e6"
     readonly property color effectClip: dark ? "#80611c" : "#e3c274"
 
+    // Fingers need bigger targets than a mouse: about 40 px on a touch screen, as Android advises 48 dp.
+    readonly property bool touch: App.touch
     readonly property int radius: 4
-    readonly property int small: 11
-    readonly property int normal: 12
-    readonly property int large: 14
+    readonly property int small: touch ? 12 : 11
+    readonly property int normal: touch ? 14 : 12
+    readonly property int large: touch ? 16 : 14
+    readonly property int control: touch ? 40 : 28 // icon buttons, rows
+    readonly property int button: touch ? 40 : 30  // push buttons
     readonly property int fast: 110 // ms
 
     property FontLoader icons: FontLoader { source: "qrc:/cutora/assets/icons.ttf" }

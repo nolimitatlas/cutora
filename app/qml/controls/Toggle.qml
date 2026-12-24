@@ -6,7 +6,7 @@ AbstractButton {
     id: t
     checkable: true
     implicitWidth: 32 + (text ? label.implicitWidth + 8 : 0)
-    implicitHeight: 26
+    implicitHeight: Theme.touch ? 36 : 26
     focusPolicy: Qt.TabFocus
     opacity: enabled ? 1 : 0.4
     contentItem: Item {

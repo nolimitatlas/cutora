@@ -18,6 +18,7 @@ class AppController : public QObject {
     QML_NAMED_ELEMENT(App)
     QML_SINGLETON
     Q_PROPERTY(QString version READ version CONSTANT)
+    Q_PROPERTY(bool touch READ touch CONSTANT) // phones and tablets; CUTORA_TOUCH=1 tries it on a desktop
     Q_PROPERTY(bool projectOpen READ projectOpen NOTIFY projectChanged)
     Q_PROPERTY(QString projectPath READ projectPath NOTIFY projectChanged)
     Q_PROPERTY(QString saveState READ saveState NOTIFY saveStateChanged) // saved, changed, error
@@ -39,6 +40,14 @@ public:
     static AppController *create(QQmlEngine *, QJSEngine *);
 
     QString version() const;
+    static bool touch()
+    {
+    #if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+        return true;
+    #else
+        return qEnvironmentVariable("CUTORA_TOUCH") == QLatin1String("1");
+    #endif
+    }
     bool projectOpen() const { return !m_path.isEmpty(); }
     QString projectPath() const { return m_path; }
     QString saveState() const { return m_saveState; }

@@ -15,7 +15,7 @@ ColumnLayout {
     Item {
         objectName: "section:" + s.title
         Layout.fillWidth: true
-        implicitHeight: 32
+        implicitHeight: Theme.touch ? 44 : 32
         TapHandler { onTapped: s.open = !s.open }
         Icon { id: arrow; anchors.verticalCenter: parent.verticalCenter; name: s.open ? "chevronDown" : "chevronRight"; size: 13; color: Theme.faint }
         Label { x: 18; anchors.verticalCenter: parent.verticalCenter; text: s.title; font.weight: Font.DemiBold }

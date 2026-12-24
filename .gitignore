@@ -3,3 +3,4 @@
 aqtinstall.log
 *.cutora-autosave
 __pycache__/
+/build-*.log

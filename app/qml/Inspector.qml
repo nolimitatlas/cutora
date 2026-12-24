@@ -32,10 +32,10 @@ Rectangle {
     readonly property string tab: kind === "text" && tabs.some(t => t.id === wantedText) ? wantedText : kind !== "text" && tabs.some(t => t.id === wanted) ? wanted : tabs.length ? tabs[0].id : ""
 
     Tabs { id: strip; width: parent.width; tabs: ins.tabs; current: ins.tab; onPicked: id => { if (ins.kind === "text") ins.wantedText = id; else ins.wanted = id } visible: ins.kind !== "" }
-    Label { visible: ins.kind === ""; x: 12; height: 34; text: qsTr("Project"); font.weight: Font.DemiBold }
-    Rectangle { visible: ins.kind === ""; y: 33; width: parent.width; height: 1; color: Theme.line }
+    Label { visible: ins.kind === ""; x: 12; height: strip.implicitHeight; text: qsTr("Project"); font.weight: Font.DemiBold }
+    Rectangle { visible: ins.kind === ""; y: strip.implicitHeight - 1; width: parent.width; height: 1; color: Theme.line }
     Loader {
-        anchors { fill: parent; topMargin: 34 }
+        anchors { fill: parent; topMargin: strip.implicitHeight }
         sourceComponent: ins.kind === "" ? project : ({ picture: picture, colour: colour, audio: audio, speed: speed, motion: motion, effects: effects, transition: transition, text: words })[ins.tab]
     }
 

@@ -8,7 +8,7 @@ Rectangle {
     property var options: []
     property var current
     signal picked(var id)
-    implicitHeight: 28
+    implicitHeight: Theme.control
     implicitWidth: row.implicitWidth + 4
     radius: Theme.radius
     color: Theme.field

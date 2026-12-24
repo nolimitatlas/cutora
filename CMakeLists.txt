@@ -26,7 +26,7 @@ set(FFMPEG_DIR "$ENV{CUTORA_FFMPEG}" CACHE PATH "Folder with FFmpeg's include, l
 add_library(ffmpeg INTERFACE)
 target_include_directories(ffmpeg SYSTEM INTERFACE ${FFMPEG_DIR}/include)
 foreach(l avformat avcodec swscale swresample avutil)
-  find_library(FF_${l} NAMES ${l} PATHS ${FFMPEG_DIR}/lib REQUIRED NO_DEFAULT_PATH)
+  find_library(FF_${l} NAMES ${l} PATHS ${FFMPEG_DIR}/lib REQUIRED NO_DEFAULT_PATH NO_CMAKE_FIND_ROOT_PATH)
   target_link_libraries(ffmpeg INTERFACE ${FF_${l}})
 endforeach()
 
@@ -58,10 +58,11 @@ file(GLOB FONTS CONFIGURE_DEPENDS assets/fonts/*.ttf)
 qt_add_resources(cutora_engine fonts PREFIX /cutora/fonts BASE assets/fonts FILES ${FONTS})
 target_precompile_headers(cutora_engine PRIVATE <QtGui> <vector> <memory> <algorithm>)
 
-add_executable(cutora-cli cli/main.cpp)
-target_link_libraries(cutora-cli PRIVATE cutora_engine)
-
 add_subdirectory(app)
 
-enable_testing()
-add_subdirectory(tests)
+if(NOT ANDROID) # a phone gets only the app
+  add_executable(cutora-cli cli/main.cpp)
+  target_link_libraries(cutora-cli PRIVATE cutora_engine)
+  enable_testing()
+  add_subdirectory(tests)
+endif()

@@ -10,13 +10,16 @@ Rectangle {
     property bool fullscreen: false
     readonly property alias aimed: aim.area
     signal action(string id)
+    readonly property bool narrow: width < 560
+    readonly property string mono: Qt.platform.os === "windows" ? "Consolas" : "monospace"
     color: Theme.panel
 
     Item { id: home; anchors.fill: parent }
     Window {
         id: big
-        visible: p.fullscreen
-        visibility: p.fullscreen ? Window.FullScreen : Window.Hidden
+        // A second window on a desktop; a phone shows the picture over the whole app instead.
+        visible: p.fullscreen && !Theme.touch
+        visibility: visible ? Window.FullScreen : Window.Hidden
         color: "black"
         transientParent: null
         onClosing: p.fullscreen = false
@@ -31,8 +34,9 @@ Rectangle {
 
     Item {
         id: all
-        parent: p.fullscreen ? bigHome : home
+        parent: !p.fullscreen ? home : Theme.touch ? p.Overlay.overlay : bigHome
         anchors.fill: parent
+        Rectangle { anchors.fill: parent; color: "black"; visible: p.fullscreen && Theme.touch }
 
         Item {
             id: stage
@@ -171,7 +175,7 @@ Rectangle {
         Rectangle {
             id: controls
             anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: 40
+            height: Theme.touch ? 48 : 40
             color: p.fullscreen ? "#cc101012" : "transparent"
             opacity: !p.fullscreen || rest.containsMouse ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 160 } }
@@ -179,16 +183,16 @@ Rectangle {
             Row {
                 anchors { left: parent.left; leftMargin: 14; verticalCenter: parent.verticalCenter }
                 spacing: 6
-                Label { objectName: "timecode"; text: { Studio.revision; return Studio.timecode(Studio.position) } color: p.fullscreen ? "white" : Theme.text; font.family: "Consolas"; font.pixelSize: 13 }
-                Label { text: "/  " + (Studio.revision, Studio.timecode(Studio.duration)); color: p.fullscreen ? "#a0a0a0" : Theme.dim; font.family: "Consolas"; font.pixelSize: 13 }
+                Label { objectName: "timecode"; text: { Studio.revision; return Studio.timecode(Studio.position) } color: p.fullscreen ? "white" : Theme.text; font.family: p.mono; font.pixelSize: 13 }
+                Label { visible: !p.narrow; text: "/  " + (Studio.revision, Studio.timecode(Studio.duration)); color: p.fullscreen ? "#a0a0a0" : Theme.dim; font.family: p.mono; font.pixelSize: 13 }
             }
             Row {
                 anchors.centerIn: parent
                 spacing: 2
                 component Ctl: IconButton { tint: p.fullscreen ? "white" : Theme.text; onClicked: p.action(command) }
-                Ctl { glyph: "stepBack"; tip: qsTr("One frame back"); command: "frameBack"; size: 14 }
+                Ctl { visible: !p.narrow; glyph: "stepBack"; tip: qsTr("One frame back"); command: "frameBack"; size: 14 }
                 Ctl { objectName: "playButton"; glyph: Studio.playing ? "pause" : "play"; tip: Studio.playing ? qsTr("Pause") : qsTr("Play"); command: "play"; size: 19; implicitWidth: 38 }
-                Ctl { glyph: "stepForward"; tip: qsTr("One frame forward"); command: "frameForward"; size: 14 }
+                Ctl { visible: !p.narrow; glyph: "stepForward"; tip: qsTr("One frame forward"); command: "frameForward"; size: 14 }
             }
             Row {
                 anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
@@ -203,7 +207,8 @@ Rectangle {
                     id: q
                     readonly property real now: { App.settingsTick; return Number(App.setting("previewQuality", 0)) }
                     readonly property var levels: [[0, qsTr("Automatic")], [1, qsTr("Full")], [0.5, qsTr("Half")], [0.25, qsTr("Quarter")]]
-                    text: (levels.find(a => a[0] === now) || levels[0])[1]
+                    text: p.narrow ? "" : (levels.find(a => a[0] === now) || levels[0])[1]
+                    visible: p.width > 380
                     glyph: "monitor"; size: 13; tint: Theme.dim
                     tip: qsTr("Preview quality. Exports are always full quality.")
                     onClicked: qualityMenu.popup()

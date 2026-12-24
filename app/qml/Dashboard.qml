@@ -42,7 +42,7 @@ Item {
         anchors { left: parent.left; right: parent.right; top: rescue.bottom; margins: 28; topMargin: rescue.visible ? 16 : 6 }
         spacing: 10
         PushButton { objectName: "newProject"; primary: true; glyph: "plus"; text: qsTr("New project"); implicitHeight: 36; onClicked: fresh.open() }
-        PushButton { glyph: "folderOpen"; text: qsTr("Open file"); implicitHeight: 36; onClicked: openDialog.open() }
+        PushButton { visible: !Theme.touch; glyph: "folderOpen"; text: qsTr("Open file"); implicitHeight: 36; onClicked: openDialog.open() }
         Item { Layout.fillWidth: true }
         Label { visible: App.projects.length > 0; text: d.shown.length === 1 ? qsTr("1 project") : qsTr("%1 projects").arg(d.shown.length); color: Theme.dim }
     }
@@ -95,7 +95,7 @@ Item {
                 PopItem { text: qsTr("Open"); onTriggered: App.openProject(card.modelData.path) }
                 PopItem { text: qsTr("Rename…"); onTriggered: { rename.path = card.modelData.path; rename.old = card.modelData.name; rename.open() } }
                 PopItem { text: qsTr("Duplicate"); onTriggered: App.duplicateProject(card.modelData.path) }
-                PopItem { text: qsTr("Show in folder"); onTriggered: App.showInFolder(card.modelData.path) }
+                PopItem { visible: !Theme.touch; text: qsTr("Show in folder"); onTriggered: App.showInFolder(card.modelData.path) }
                 PopLine {}
                 PopItem { text: qsTr("Move to recycle bin"); danger: true; onTriggered: App.deleteProject(card.modelData.path) }
             }
@@ -107,7 +107,7 @@ Item {
         spacing: 8
         Icon { anchors.horizontalCenter: parent.horizontalCenter; name: "film"; size: 40; color: Theme.faint }
         Label { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("No projects yet"); font.pixelSize: 16; font.weight: Font.DemiBold }
-        Label { anchors.horizontalCenter: parent.horizontalCenter; text: qsTr("Start a new one, or drop videos, pictures and sound here."); color: Theme.dim }
+        Label { anchors.horizontalCenter: parent.horizontalCenter; text: Theme.touch ? qsTr("Tap New project to start.") : qsTr("Start a new one, or drop videos, pictures and sound here."); color: Theme.dim }
     }
 
     DropArea {

@@ -7,7 +7,7 @@ Item {
     property var tabs: []
     property string current
     signal picked(string id)
-    implicitHeight: 34
+    implicitHeight: Theme.touch ? 44 : 34
     clip: true
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.line }
     Flickable {

@@ -526,6 +526,10 @@ void AppController::importFiles(const QList<QUrl> &urls, bool addToTimeline, dou
 {
     QStringList files;
     for (const QUrl &u : urls) {
+        if (u.scheme() == QLatin1String("content")) { // what Android's file picker gives
+            files.append(u.toString());
+            continue;
+        }
         const QString path = u.toLocalFile();
         if (QFileInfo(path).isDir()) {
             for (QDirIterator it(path, QDir::Files, QDirIterator::Subdirectories); it.hasNext();)

@@ -70,10 +70,11 @@ Sheet {
             label: qsTr("Name")
             TextBox { id: name; objectName: "exportName"; Layout.fillWidth: true; validator: RegularExpressionValidator { regularExpression: /[^\\/:*?"<>|]+/ } }
         }
-        Field {
+        Field { // a phone puts finished videos in its gallery (Movies/Cutora) instead
+            visible: !Theme.touch
             label: qsTr("Folder")
             Label { Layout.fillWidth: true; text: ex.folder; elide: Text.ElideMiddle }
-            PushButton { text: qsTr("Change…"); implicitHeight: 26; onClicked: folderDialog.open() }
+            PushButton { text: qsTr("Change…"); implicitHeight: Theme.touch ? Theme.button : 26; onClicked: folderDialog.open() }
             FolderDialog { id: folderDialog; onAccepted: { ex.folder = App.localPath(selectedFolder); ex.freshName() } }
         }
         Flow {
@@ -166,8 +167,8 @@ Sheet {
         RowLayout {
             Item { Layout.fillWidth: true }
             PushButton { text: qsTr("Back"); onClicked: { Exporter.reset(); ex.freshName() } }
-            PushButton { visible: !!done.r.ok; text: qsTr("Show in folder"); onClicked: App.showInFolder(done.r.path) }
-            PushButton { visible: !!done.r.ok; primary: true; text: qsTr("Play"); onClicked: Qt.openUrlExternally(App.fileUrl(done.r.path)) }
+            PushButton { visible: !!done.r.ok && !Theme.touch; text: qsTr("Show in folder"); onClicked: App.showInFolder(done.r.path) }
+            PushButton { visible: !!done.r.ok; primary: true; text: qsTr("Play"); onClicked: Qt.openUrlExternally(done.r.open.startsWith("content:") ? done.r.open : App.fileUrl(done.r.open)) }
         }
     }
     Sheet {

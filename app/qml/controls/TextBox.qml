@@ -5,7 +5,7 @@ import Cutora
 TextField {
     id: f
     property bool error: false
-    implicitHeight: 28
+    implicitHeight: Theme.control
     leftPadding: 8
     rightPadding: 8
     color: Theme.text

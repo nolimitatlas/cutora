@@ -131,7 +131,9 @@ Item {
         property real length
         property var lanes     // the layout when dragging began; targets refer to it
         property real scrollY0
-        readonly property real edge: Math.min(7, c.width / 4)
+        // A finger needs wider handles; they only grow on the selected clip, so they do not get in the way.
+        readonly property real edge: Theme.touch && c.selected ? Math.min(20, c.width / 3) : Math.min(7, c.width / 4)
+        property point pan0
         function zone(x) { return c.lane.locked ? "" : x < edge ? "left" : x > width - edge ? "right" : "" }
         cursorShape: mode === "move" ? Qt.ClosedHandCursor : (mode === "left" || mode === "right" || (mode === "" && containsMouse && zone(mouseX))) ? Qt.SizeHorCursor : Qt.ArrowCursor
 
@@ -144,6 +146,11 @@ Item {
             } else justSelected = false
             if (c.lane.locked) return
             const p = mapToItem(c.line.view, m.x, m.y)
+            if (Theme.touch && justSelected) { // the first touch selects; dragging it scrolls, as on the empty part
+                from = Qt.point(p.x, p.y); pan0 = Qt.point(c.line.scrollX, c.line.scrollY)
+                mode = "pan"
+                return
+            }
             from = Qt.point(p.x, p.y)
             grab = c.line.timeAt(p.x) - c.start
             length = c.duration
@@ -181,6 +188,11 @@ Item {
         onPositionChanged: m => {
             if (mode === "" || !(m.buttons & Qt.LeftButton)) return
             const p = mapToItem(c.line.view, m.x, m.y)
+            if (mode === "pan") {
+                c.line.scrollX = Math.max(0, Math.min(c.line.maxX, pan0.x - (p.x - from.x)))
+                c.line.scrollY = Math.max(0, Math.min(c.line.maxY, pan0.y - (p.y - from.y)))
+                return
+            }
             if (mode === "press") {
                 if (Math.hypot(p.x - from.x, p.y - from.y) < 4) return
                 mode = "move"
@@ -192,7 +204,7 @@ Item {
         }
         function finish() {
             scroll.speed = 0
-            if (mode !== "" && mode !== "press") {
+            if (mode !== "" && mode !== "press" && mode !== "pan") {
                 c.line.dragging = false
                 c.line.snapLine = -1
                 c.line.ghost.shown = false
@@ -206,6 +218,7 @@ Item {
             if (click && m.button === Qt.LeftButton && !justSelected && !(m.modifiers & (Qt.ControlModifier | Qt.ShiftModifier))) Studio.select(c.clipId)
         }
         onCanceled: { Studio.cancelGesture(); finish() }
+        onPressAndHold: m => { if (Theme.touch && (mode === "press" || mode === "pan" || mode === "")) { finish(); menu.active ? menu.item.popup() : (menu.active = true, menu.item.popup()) } }
         onClicked: m => { if (m.button === Qt.RightButton) menu.active ? menu.item.popup() : (menu.active = true, menu.item.popup()) }
         Timer { // keep going while the pointer rests at the edge
             id: scroll

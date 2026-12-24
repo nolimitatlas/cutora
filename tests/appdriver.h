@@ -73,6 +73,24 @@ struct AppDriver {
         QTest::qWait(30);
         return true;
     }
+    // Scrolls the panel around an item until the item can be seen.
+    void reveal(QQuickItem *i)
+    {
+        for (QQuickItem *p = i->parentItem(); p; p = p->parentItem())
+            if (p->inherits("QQuickFlickable")) {
+                const double y = i->mapToItem(p, QPointF(0, 0)).y() + p->property("contentY").toDouble();
+                const double most = std::max(0., p->property("contentHeight").toDouble() - p->height());
+                p->setProperty("contentY", std::clamp(y - 30, 0., most));
+                QTest::qWait(60);
+                return;
+            }
+    }
+    void rightClick(const QPoint &p)
+    {
+        QTest::mouseMove(win, p);
+        QTest::mouseClick(win, Qt::RightButton, {}, p);
+        QTest::qWait(250);
+    }
     void doubleClick(const QPoint &p)
     {
         QTest::mouseMove(win, p);

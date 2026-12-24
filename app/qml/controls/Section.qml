@@ -13,6 +13,7 @@ ColumnLayout {
     spacing: 0
     Layout.fillWidth: true
     Item {
+        objectName: "section:" + s.title
         Layout.fillWidth: true
         implicitHeight: 32
         TapHandler { onTapped: s.open = !s.open }

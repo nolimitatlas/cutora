@@ -1,0 +1,295 @@
+#include "appdriver.h"
+#include "edit/operations.h"
+#include "edit/subtitles.h"
+#include "media/probe.h"
+#include "render/compositor.h"
+#include <QGuiApplication>
+#include <QTemporaryDir>
+#include <QtQml/qqmlextensionplugin.h>
+Q_IMPORT_QML_PLUGIN(CutoraPlugin)
+using namespace cutora;
+
+static QStringList s_warnings, s_toasts;
+static QtMessageHandler s_previous;
+static void collect(QtMsgType t, const QMessageLogContext &c, const QString &m)
+{
+    if (t == QtWarningMsg && m.contains(".qml"))
+        s_warnings.append(m);
+    s_previous(t, c, m);
+}
+
+// Files that go in and out of a project, menus, dragging from the browsers,
+// curve and colour editors and shortcuts, all in the real window.
+#ifdef Q_OS_WIN
+#include <windows.h>
+// The files below `folder` that this program holds open.
+static QStringList openFiles(const QString &folder)
+{
+    QStringList out;
+    const QString name = QFileInfo(folder).fileName();
+    for (quintptr h = 4; h < 20000; h += 4) {
+        wchar_t buf[1024];
+        if (GetFileType(HANDLE(h)) != FILE_TYPE_DISK)
+            continue;
+        const DWORD n = GetFinalPathNameByHandleW(HANDLE(h), buf, 1024, 0);
+        if (const QString p = QString::fromWCharArray(buf, int(n)); p.contains(name))
+            out.append(p.section(name, 1));
+    }
+    return out;
+}
+#else
+static QStringList openFiles(const QString &) { return {}; }
+#endif
+
+class TestProject : public QObject {
+    Q_OBJECT
+    AppDriver d;
+    QTemporaryDir dir;
+    AppController &app() { return d.app->app; }
+    Studio &st() { return d.studio(); }
+    const Track &main() { return st().project().tracks[st().project().mainTrack()]; }
+    QString first() { return main().clips.value(0).id; }
+    QImage picture(double t)
+    {
+        static auto gpu = OffscreenRenderer::create();
+        SceneBuilder b;
+        return gpu->renderImage(*b.build(st().project(), fromSeconds(t), {}), {320, 180});
+    }
+    // A fresh project with two clips.
+    void begin(const char *name)
+    {
+        QVERIFY(app().newProject(name, 640, 360, 30, 1, false));
+        QSignalSpy done(&app(), &AppController::imported);
+        app().importFiles({QUrl::fromLocalFile(dir.filePath("in/corner.mp4")), QUrl::fromLocalFile(dir.filePath("in/bframes.mp4"))}, true);
+        QVERIFY(done.wait(10000));
+        QTRY_COMPARE(main().clips.size(), 2);
+        QTest::qWait(300);
+    }
+
+private slots:
+    void initTestCase()
+    {
+        s_previous = qInstallMessageHandler(collect);
+        QDir(AppDriver::home("project")).removeRecursively();
+        QDir(dir.path()).mkdir("in");
+        for (const char *f : {"corner.mp4", "bframes.mp4"})
+            QVERIFY(QFile::copy(fixture(f), dir.filePath(QStringLiteral("in/") + f)));
+        QVERIFY(d.start());
+        connect(&app(), &AppController::toast, this, [](const QString &t) { s_toasts.append(t); });
+    }
+    void subtitleFiles()
+    {
+        // Windows line ends, a byte order mark, tags, two lines, a missing number, WebVTT's dot
+        const QByteArray srt = "\xEF\xBB\xBF" "1\r\n00:00:00,500 --> 00:00:01,250\r\n<i>Hello</i> there\r\n\r\n"
+                               "2\r\n00:00:01,500 --> 00:00:02,000\r\nTwo\r\nlines \xC3\xA9\r\n\r\n"
+                               "00:00:02.500 --> 00:00:03.000 align:start\r\nLast";
+        begin("Subtitles");
+        QFile f(dir.filePath("a.srt"));
+        QVERIFY(f.open(QIODevice::WriteOnly) && f.write(srt) == srt.size());
+        f.close();
+        app().importSubtitles(QUrl::fromLocalFile(f.fileName()));
+        const QList<Cue> cues = collectCues(st().project());
+        QCOMPARE(cues.size(), 3);
+        QCOMPARE(cues[0].text, QString("Hello there"));
+        QCOMPARE(cues[1].text, QString::fromUtf8("Two\nlines é"));
+        QCOMPARE(cues[2].text, QString("Last"));
+        QVERIFY(std::abs(toSeconds(cues[0].start) - .5) < .02 && std::abs(toSeconds(cues[0].end) - 1.25) < .02);
+        QVERIFY(std::abs(toSeconds(cues[2].start) - 2.5) < .02);
+        app().exportSubtitles(QUrl::fromLocalFile(dir.filePath("b.srt")));
+        QFile g(dir.filePath("b.srt"));
+        QVERIFY(g.open(QIODevice::ReadOnly));
+        const QList<Cue> back = parseSubtitles(QString::fromUtf8(g.readAll()));
+        QCOMPARE(back.size(), 3);
+        QCOMPARE(back[1].text, cues[1].text);
+        QVERIFY(std::abs(back[1].start - cues[1].start) < kSecond / 500);
+        QCOMPARE(st().project().tracks.size(), 2); // all on one track
+        st().undo();
+        QCOMPARE(collectCues(st().project()).size(), 0);
+        QVERIFY(parseSubtitles("no subtitles in here").isEmpty());
+    }
+    void colourTable()
+    {
+        begin("Table");
+        const QImage before = picture(0.5);
+        QFile f(dir.filePath("swap.cube")); // exchanges red and blue
+        QVERIFY(f.open(QIODevice::WriteOnly));
+        f.write("TITLE \"swap\"\nLUT_3D_SIZE 2\n");
+        for (int b = 0; b < 2; ++b)
+            for (int g = 0; g < 2; ++g)
+                for (int r = 0; r < 2; ++r)
+                    f.write(QStringLiteral("%1 %2 %3\n").arg(b).arg(g).arg(r).toUtf8());
+        f.close();
+        st().select(first());
+        app().loadLut(QUrl::fromLocalFile(f.fileName()));
+        QCOMPARE(main().clips[0].lut, QDir::cleanPath(f.fileName()));
+        const QColor a = before.pixelColor(240, 140), b = picture(0.5).pixelColor(240, 140);
+        QVERIFY2(std::abs(a.red() - b.blue()) < 8 && std::abs(a.blue() - b.red()) < 8 && std::abs(a.green() - b.green()) < 8, qPrintable(a.name() + b.name()));
+        s_toasts.clear();
+        app().loadLut(QUrl::fromLocalFile(fixture("broken.mp4")));
+        QCOMPARE(s_toasts.size(), 1);
+        QVERIFY(!main().clips[0].lut.isEmpty());
+    }
+    // A collected project works after moving to another place without the originals.
+    void packageMovesElsewhere()
+    {
+        begin("Collected");
+        st().select(first());
+        app().loadLut(QUrl::fromLocalFile(dir.filePath("swap.cube")));
+        const Project kept = st().project();
+        QDir(dir.path()).mkdir("out");
+        s_toasts.clear();
+        app().exportPackage(QUrl::fromLocalFile(dir.filePath("out")));
+        QTRY_VERIFY(!s_toasts.isEmpty() && s_toasts.last().contains("Package saved"));
+        app().closeProject();
+        QVERIFY(QDir(dir.path()).rename("out", "moved"));
+        QTRY_COMPARE(openFiles(dir.path()), QStringList()); // so that they can be moved
+        QVERIFY(QDir(dir.path()).rename("in", "gone"));
+        const QString package = dir.filePath("moved/Collected package");
+        const QStringList files = QDir(package).entryList({"*.cutora"});
+        QCOMPARE(files.size(), 1);
+        QVERIFY(app().openProject(package + '/' + files[0]));
+        QCOMPARE(app().missingCount(), 0);
+        for (const Media &m : st().project().media)
+            QVERIFY2(m.path.startsWith(package), qPrintable(m.path));
+        QVERIFY(main().clips[0].lut.startsWith(package));
+        QCOMPARE(main().clips.size(), kept.tracks[kept.mainTrack()].clips.size());
+        QVERIFY(!picture(0.5).isNull());
+        app().closeProject();
+        QVERIFY(QDir(dir.path()).rename("gone", "in"));
+    }
+    void missingFilesAreFound()
+    {
+        begin("Lost");
+        const QString path = app().projectPath();
+        app().closeProject();
+        QTRY_COMPARE(openFiles(dir.path()), QStringList());
+        QVERIFY(QDir(dir.path()).rename("in", "elsewhere"));
+        QVERIFY(app().openProject(path));
+        QCOMPARE(app().missingCount(), 2);
+        d.shot("30-missing");
+        s_toasts.clear();
+        app().relink(st().project().media[0].id, QUrl::fromLocalFile(dir.filePath("elsewhere/") + st().project().media[0].name)); // brings the other one along
+        QCOMPARE(app().missingCount(), 0);
+        QVERIFY(st().project().media[1].path.contains("elsewhere"));
+        QVERIFY(app().save());
+        app().closeProject();
+        QVERIFY(app().openProject(path));
+        QCOMPARE(app().missingCount(), 0);
+        app().closeProject();
+        QTRY_COMPARE(openFiles(dir.path()), QStringList());
+        QVERIFY(QDir(dir.path()).rename("elsewhere", "in"));
+    }
+    void shortcutsCanBeChanged()
+    {
+        begin("Keys");
+        app().setShortcut("split", "Ctrl+Shift+Y");
+        st().seek(1);
+        d.key(Qt::Key_Y, Qt::ControlModifier | Qt::ShiftModifier);
+        QCOMPARE(main().clips.size(), 3);
+        app().setShortcut("duplicate", "Ctrl+Shift+Y"); // taken from "split"
+        QCOMPARE(app().shortcutFor("split"), QString());
+        // By hand in the settings
+        d.key(Qt::Key_F1);
+        d.shot("31-shortcuts");
+        d.key(Qt::Key_Escape);
+        QTest::qWait(250);
+        app().resetShortcuts();
+        QVERIFY(!app().shortcutFor("split").isEmpty());
+        st().undo();
+        QCOMPARE(main().clips.size(), 2);
+    }
+    void menus()
+    {
+        begin("Menus");
+        st().select(first()); // importing selected both
+        d.rightClick(d.at(d.item("clip:" + first())));
+        d.shot("32-clip-menu");
+        QVERIFY(d.click("item:Duplicate"));
+        QCOMPARE(main().clips.size(), 3);
+        QTest::qWait(250);
+        d.rightClick(d.at(d.item("clip:" + first())));
+        QVERIFY(d.click("item:Delete"));
+        QCOMPARE(main().clips.size(), 2);
+        QTest::qWait(250);
+        d.click("media:corner.mp4", {}, .3, .3); // both are still selected from importing
+        d.rightClick(d.at(d.item("media:corner.mp4"), .3, .3));
+        d.shot("36-media-menu");
+        QVERIFY(d.click("item:Add to timeline"));
+        d.shot("37-added");
+        QCOMPARE(main().clips.size(), 3);
+    }
+    void dropEffectAndTransition()
+    {
+        begin("Drops");
+        QVERIFY(d.click("tab:effects"));
+        QTest::qWait(500);
+        const QVariantMap effect = st().effectCatalog(false).value(0).toMap(), change = st().effectCatalog(true).value(0).toMap();
+        QQuickItem *tile = d.item("tile:" + effect["label"].toString()), *clip = d.item("clip:" + first());
+        QVERIFY(tile && clip);
+        d.drag(d.at(tile, .3, .3), d.at(clip));
+        QTRY_COMPARE(main().clips[0].effects.size(), 1);
+        QCOMPARE(main().clips[0].effects[0].type, effect["id"].toString());
+        // On an empty part of the timeline it becomes a clip of its own.
+        QVERIFY(d.click("tab:transitions"));
+        QTest::qWait(500);
+        tile = d.item("tile:" + change["label"].toString());
+        clip = d.item("clip:" + main().clips[1].id);
+        QVERIFY(tile && clip);
+        d.drag(d.at(tile, .3, .3), d.at(clip, 0, .5) + QPoint(4, 0));
+        QTRY_COMPARE(main().clips[1].transition.type, change["id"].toString());
+        d.shot("33-dropped");
+    }
+    void colourAndSpeedEditors()
+    {
+        begin("Editors");
+        st().select(first());
+        QQuickItem *ins = d.item("inspector");
+        ins->setProperty("wanted", "colour");
+        QTest::qWait(300);
+        QQuickItem *wheel = d.item("wheel:gain", 1000);
+        if (!wheel) { // the section may be folded
+            d.reveal(d.item("section:Colour wheels"));
+            QVERIFY(d.click("section:Colour wheels", {}, .4));
+            wheel = d.item("wheel:gain");
+        }
+        QVERIFY(wheel);
+        d.reveal(wheel);
+        d.drag(d.at(wheel), d.at(wheel, .85, .5));
+        QVERIFY2(st().param("gainR") > .1 && st().param("gainB") < 0, qPrintable(QString::number(st().param("gainR"))));
+        st().undo(); // one drag, one step
+        QCOMPARE(st().param("gainR"), 0.);
+        QQuickItem *curve = d.item("colourCurve", 1000);
+        if (!curve) {
+            d.reveal(d.item("section:Curves"));
+            QVERIFY(d.click("section:Curves", {}, .4));
+            curve = d.item("colourCurve");
+        }
+        QVERIFY(curve);
+        d.reveal(curve);
+        const int bright = qGray(picture(.5).pixel(240, 140));
+        d.drag(d.at(curve, .5, .5), d.at(curve, .5, .2));
+        d.shot("34-curve");
+        QVERIFY2(qGray(picture(.5).pixel(240, 140)) > bright + 10, qPrintable(main().clips[0].curves.value("rgb") + QString::number(bright)));
+        st().undo();
+        QCOMPARE(qGray(picture(.5).pixel(240, 140)), bright);
+
+        ins->setProperty("wanted", "speed");
+        st().setSpeedCurve({QPointF(0, 1), QPointF(1, 1)});
+        const Ticks length = main().clips[0].duration;
+        QTest::qWait(300);
+        curve = d.item("speedCurve");
+        QVERIFY(curve);
+        d.drag(d.at(curve, .5, .5), d.at(curve, .5, .1)); // faster in the middle
+        QCOMPARE(main().clips[0].speedCurve.size(), 3);
+        QVERIFY(main().clips[0].duration < length);
+        d.shot("35-speed");
+    }
+    void noInterfaceErrors()
+    {
+        s_warnings.removeDuplicates();
+        QVERIFY2(s_warnings.isEmpty(), qPrintable("\n" + s_warnings.join('\n')));
+    }
+    void cleanupTestCase() { d.stop(); }
+};
+QTEST_MAIN(TestProject)
+#include "tst_project.moc"

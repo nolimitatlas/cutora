@@ -527,7 +527,12 @@ QJsonObject Project::toJson(const QString &projectDir) const
     for (const Track &t : tracks) {
         QJsonArray jc;
         for (const Clip &c : t.clips)
-            jc.append(clipToJson(c));
+        {
+            QJsonObject jo = clipToJson(c);
+            if (!projectDir.isEmpty() && !c.lut.isEmpty())
+                jo["lutRelative"] = QDir(projectDir).relativeFilePath(c.lut);
+            jc.append(jo);
+        }
         QJsonObject o{{"id", t.id}, {"kind", nameOf(kTrackKinds, t.kind)}, {"clips", jc}};
         for (auto [k, v] : {std::pair{"main", t.main}, {"muted", t.muted}, {"hidden", t.hidden}, {"locked", t.locked}})
             if (v)
@@ -596,6 +601,9 @@ bool Project::fromJson(const QJsonObject &o, Project *out, QString *error, const
         t.locked = to["locked"].toBool();
         for (const QJsonValue &c : to["clips"].toArray()) {
             Clip clip = clipFromJson(c.toObject());
+            if (const QString near = c.toObject()["lutRelative"].toString(); !projectDir.isEmpty() && !near.isEmpty() && !QFileInfo::exists(clip.lut))
+                if (const QString moved = QDir::cleanPath(QDir(projectDir).filePath(near)); QFileInfo::exists(moved))
+                    clip.lut = moved;
             if (clip.duration > 0)
                 t.clips.append(clip);
         }

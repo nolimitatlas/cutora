@@ -36,6 +36,7 @@ void Player::setProject(const Project &p)
     {
         std::lock_guard l(m_mutex);
         m_project = std::make_shared<const Project>(p);
+        m_letGo = p.media.isEmpty(); // an open file cannot be moved or renamed on Windows
     }
     restartAt(now);
 }
@@ -157,9 +158,11 @@ void Player::soundLoop()
             if (m_playing && m_useSound) // the device cannot wake us, so look now and then
                 m_wake.wait_for(l, std::chrono::milliseconds(8), [&] { return m_quit || m_written - m_played < kAhead; });
             else
-                m_wake.wait(l, [&] { return m_quit || (m_playing && m_useSound); });
+                m_wake.wait(l, [&] { return m_quit || m_letGo || (m_playing && m_useSound); });
             if (m_quit)
                 return;
+            if (std::exchange(m_letGo, false))
+                mixer.reset();
             if (!m_playing || !m_useSound || m_written - m_played >= kAhead)
                 continue;
             project = m_project;

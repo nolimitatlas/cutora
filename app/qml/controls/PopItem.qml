@@ -4,6 +4,7 @@ import Cutora
 
 MenuItem {
     id: i
+    objectName: "item:" + text
     property string action_   // shortcut to show
     property bool danger: false
     implicitHeight: visible ? 28 : 0

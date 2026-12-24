@@ -47,6 +47,7 @@ Rectangle {
     // A tile that can be dragged to the timeline.
     component Tile: Item {
         id: tile
+        objectName: "tile:" + label
         property var payload
         property string label
         property bool selected: false

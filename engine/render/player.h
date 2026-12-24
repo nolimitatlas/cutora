@@ -58,7 +58,7 @@ private:
     std::atomic_bool m_playing = false;
     std::atomic<double> m_rate = 1;
     quint64 m_epoch = 1;   // changes whenever prepared material becomes useless
-    bool m_quit = false;
+    bool m_quit = false, m_letGo = false; // letGo: the sound thread should close its files
     std::deque<ScenePtr> m_ready;
     ScenePtr m_shown;
     Stats m_stats;

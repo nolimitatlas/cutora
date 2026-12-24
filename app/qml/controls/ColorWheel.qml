@@ -22,6 +22,7 @@ ColumnLayout {
     Label { text: w.label; color: Theme.dim; font.pixelSize: Theme.small; Layout.alignment: Qt.AlignHCenter }
     Item {
         id: disc
+        objectName: "wheel:" + w.pid
         Layout.alignment: Qt.AlignHCenter
         implicitWidth: 76; implicitHeight: 76
         Canvas {
@@ -42,6 +43,7 @@ ColumnLayout {
             color: Theme.panel; border.color: Theme.text; border.width: 1.5
         }
         MouseArea {
+            preventStealing: true // the panel around it scrolls
             anchors.fill: parent
             function go(m) {
                 let x = (m.x - width / 2) / 62, y = (height / 2 - m.y) / 62

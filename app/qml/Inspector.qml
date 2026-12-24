@@ -177,6 +177,7 @@ Rectangle {
                 Segments { Layout.fillWidth: true; current: curves.channel; onPicked: id => curves.channel = id
                     options: [{ id: "rgb", label: qsTr("All") }, { id: "r", label: qsTr("Red") }, { id: "g", label: qsTr("Green") }, { id: "b", label: qsTr("Blue") }] }
                 CurveEditor {
+                    objectName: "colourCurve"
                     Layout.fillWidth: true
                     implicitHeight: width * 0.75
                     ink: ({ rgb: Theme.text, r: "#ff5a5a", g: "#4fd07a", b: "#5a9bff" })[curves.channel]
@@ -265,6 +266,7 @@ Rectangle {
                     Repeater { model: Presets.speedCurves; PushButton { required property var modelData; implicitHeight: 26; text: modelData.label; onClicked: Studio.setSpeedCurve(modelData.points.map(p => Qt.point(p[0], p[1]))) } }
                 }
                 CurveEditor {
+                    objectName: "speedCurve"
                     Layout.fillWidth: true
                     from: 0.1; to: 10; logarithmic: true; smooth_: false
                     points: ins.cur.speedCurve || []

@@ -76,6 +76,7 @@ Item {
     }
     MouseArea {
         id: area
+        preventStealing: true // the panel around it scrolls
         anchors.fill: parent
         anchors.margins: -4
         property int held: -1

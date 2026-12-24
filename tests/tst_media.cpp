@@ -2,8 +2,10 @@
 #include "media/cache.h"
 #include "media/pcmreader.h"
 #include "media/probe.h"
+#include "media/proxy.h"
 #include "media/videoreader.h"
 #include <QRandomGenerator>
+#include <QTemporaryDir>
 #include <QtTest>
 using namespace cutora;
 
@@ -61,6 +63,71 @@ private slots:
             QCOMPARE(frameNumber(v->frameAt(r.at(i), true)), i);
         QCOMPARE(frameNumber(v->frameAt(r.at(count + 500))), count - 1); // holds the last picture
         QCOMPARE(frameNumber(v->frameAt(-kSecond)), 0);
+    }
+    // The small copy shows the same picture as the original at every moment.
+    void proxyMatchesOriginal_data() { exactFrames_data(); }
+    void proxyMatchesOriginal()
+    {
+        QFETCH(QString, file);
+        QFETCH(int, num);
+        QFETCH(int, den);
+        QFETCH(int, count);
+        const FrameRate r{num, den};
+        QTemporaryDir dir;
+        double progress = 0;
+        QString error;
+        ProxyJob job;
+        job.progress = [&](double p) { progress = p; };
+        QVERIFY2(makeProxy(fixture(qPrintable(file)), dir.filePath("p.mp4"), job, &error), qPrintable(error));
+        QVERIFY(progress > 0.8);
+        auto v = VideoReader::open(dir.filePath("p.mp4"), {});
+        QVERIFY(v);
+        for (int i = 0; i < count; ++i)
+            QCOMPARE(frameNumber(v->frameAt(r.at(i))), i);
+        QRandomGenerator rng(9);
+        for (int k = 0; k < 30; ++k) {
+            const int i = rng.bounded(count);
+            QCOMPARE(frameNumber(v->frameAt(r.at(i) + r.frame() / 3)), i);
+        }
+        QCOMPARE(QDir(dir.path()).entryList(QDir::Files).size(), 1); // nothing left behind
+    }
+    void proxyOfLargeAndRotated()
+    {
+        QTemporaryDir dir;
+        const auto big = probeMedia(fixture("uhd.mp4"));
+        QVERIFY(big && needsProxy(*big));
+        QVERIFY(!needsProxy(*probeMedia(fixture("bframes.mp4"))));
+        QVERIFY(makeProxy(fixture("uhd.mp4"), dir.filePath("p.mp4"), {}));
+        auto v = VideoReader::open(dir.filePath("p.mp4"), {});
+        PicturePtr p = v->frameAt(kSecond);
+        QCOMPARE(QSize(p->width, p->height), QSize(1280, 720));
+        QCOMPARE(frameNumber(p), 30);
+        QVERIFY(makeProxy(fixture("rotated.mp4"), dir.filePath("r.mp4"), {}));
+        auto a = VideoReader::open(fixture("rotated.mp4"), {}), b = VideoReader::open(dir.filePath("r.mp4"), {});
+        QCOMPARE(b->frameAt(0)->rotation, a->frameAt(0)->rotation);
+        std::atomic_bool stop = true;
+        ProxyJob job;
+        job.cancel = &stop;
+        QVERIFY(!makeProxy(fixture("uhd.mp4"), dir.filePath("c.mp4"), job));
+        QVERIFY(!QFile::exists(dir.filePath("c.mp4")));
+        QVERIFY(!QFile::exists(dir.filePath("c.mp4.part")));
+    }
+    // Hurrying may show older pictures for a while, but never goes back and always arrives.
+    void catchingUp()
+    {
+        auto v = VideoReader::open(fixture("uhd.mp4"), {});
+        QCOMPARE(frameNumber(v->frameAt(0)), 0);
+        int last = 0, rounds = 0;
+        const Ticks t = kSecond * 4;
+        do {
+            const int n = frameNumber(v->frameAt(t, false, 10));
+            QVERIFY(n >= last);
+            last = n;
+        } while (v->behind() && ++rounds < 500);
+        QVERIFY(rounds > 1);
+        QVERIFY(!v->behind());
+        QVERIFY(last >= 119 && last <= 120);
+        QCOMPARE(frameNumber(v->frameAt(t + kSecond / 30)), 121); // exact again
     }
     void toneIsSampleExact_data()
     {

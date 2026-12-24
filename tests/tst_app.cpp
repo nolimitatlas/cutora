@@ -1,4 +1,6 @@
 #include "appdriver.h"
+#include "media/proxy.h"
+#include <QJsonDocument>
 #include "media/probe.h"
 #include "media/videoreader.h"
 #include <QGuiApplication>
@@ -221,6 +223,41 @@ private slots:
         QVERIFY(d.start());
         QCOMPARE(d.app->app.recovery()["path"].toString(), p);
         d.shot("15-recovery");
+    }
+    // Large videos get a small copy in the background, which the user can delete.
+    void previewCopies()
+    {
+        AppController &a = d.app->app;
+        QFile::remove(proxyPath(fixture("uhd.mp4")));
+        a.newProject("copies", 1920, 1080, 30, 1, false);
+        QSignalSpy done(&a, &AppController::imported);
+        a.importFiles({QUrl::fromLocalFile(fixture("uhd.mp4"))});
+        QVERIFY(done.wait(10000));
+        QTRY_COMPARE(a.proxies()->waiting(), 1);
+        d.shot("20-copy-in-progress");
+        const auto media = [&] { return d.studio().project().media.value(0); };
+        QTRY_VERIFY_WITH_TIMEOUT(!media().proxy.isEmpty(), 60000);
+        QCOMPARE(a.proxies()->waiting(), 0);
+        QTRY_VERIFY(!d.studio().editor().dirty()); // the copy is not a change of the project
+        QVERIFY(!QJsonDocument(d.studio().project().toJson()).toJson().contains("proxies"));
+
+        d.studio().addMedia(media().id);
+        d.studio().seek(2);
+        const auto width = [&] { const auto s = d.studio().player()->sceneFor(); return s && s->items.size() ? s->items[0].a.picture->width : 0; };
+        QTRY_COMPARE(width(), 3840); // at rest the original
+        d.studio().play(1);
+        QTRY_COMPARE(width(), 1280);
+        d.studio().pause();
+        QTRY_COMPARE(width(), 3840);
+        a.clearCache("proxies");
+        QTRY_VERIFY(media().proxy.isEmpty());
+        QTRY_COMPARE(a.cacheSize("proxies"), 0.);
+        QTest::qWait(600);
+        QCOMPARE(a.proxies()->waiting(), 0); // not made again right away
+        d.studio().play(1);
+        QTRY_VERIFY(d.studio().position() > 2.3);
+        d.studio().pause();
+        a.closeProject();
     }
     void noInterfaceErrors()
     {

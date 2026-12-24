@@ -37,6 +37,7 @@ public:
         int shown = 0, late = 0;
     };
     Stats takeStats();
+    int shownTotal() const { return m_shownTotal; } // pictures shown on time
 
 signals:
     void sceneReady();  // a new picture is available while paused
@@ -61,10 +62,13 @@ private:
     std::deque<ScenePtr> m_ready;
     ScenePtr m_shown;
     Stats m_stats;
+    std::atomic_int m_shownTotal = 0;
 
     // Sound waiting for the device.
     std::vector<float> m_ring;
     std::atomic<qint64> m_written = 0, m_played = 0;
+    std::atomic<qint64> m_chunkAt = 0; // when the device last took sound,
+    std::atomic_int m_chunk = 0;       // and how much
     std::atomic<float> m_level = 0;
     AudioOutput m_device;
     bool m_hasDevice = false;

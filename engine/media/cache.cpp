@@ -129,9 +129,7 @@ QImage makeThumbnail(const QString &path, bool still, Ticks at, int height)
     const PicturePtr p = r ? r->frameAt(at) : nullptr;
     if (!p)
         return {};
-    const AVPixelFormat src = p->format == Picture::Format::Rgba ? AV_PIX_FMT_RGBA
-        : p->format == Picture::Format::Nv12 ? (p->bytesPerSample == 2 ? AV_PIX_FMT_P010LE : AV_PIX_FMT_NV12)
-        : p->bytesPerSample == 2 ? AV_PIX_FMT_YUV420P10LE : AV_PIX_FMT_YUV420P;
+    const AVPixelFormat src = pixelFormat(*p);
     const bool turned = p->rotation % 180;
     const double aspect = double(p->displayWidth()) / p->displayHeight();
     const int dw = std::max(1, int(height * aspect));

@@ -46,21 +46,73 @@ bool SceneBuilder::fill(SceneLayer &l, const Project &p, const Clip &c, Ticks t,
             l.picture = *still;
         }
     } else {
-        const QString path = o.useProxies && !m->proxy.isEmpty() ? m->proxy : m->path;
-        Source &s = m_sources[c.id];
-        s.lastUse = m_tick;
-        if (s.path != path) {
-            VideoReader::Options ro;
-            ro.hardware = o.hardwareDecoding;
-            s = {path, VideoReader::open(path, ro), false, m_tick};
-            s.failed = !s.reader;
+        Source &s = source(*m, c, o, false, 0);
+        if (s.reader) {
+            l.picture = s.reader->frameAt(std::clamp<Ticks>(c.sourceTime(l.local), 0, std::max<Ticks>(0, m->duration)), c.reverse, o.patience);
+            scene.behind |= s.reader->behind();
+            scene.proxies |= s.path != m->path;
+            scene.bytes += l.picture ? l.picture->bytes() : 0;
         }
-        if (s.reader)
-            l.picture = s.reader->frameAt(std::clamp<Ticks>(c.sourceTime(l.local), 0, std::max<Ticks>(0, m->duration)), c.reverse);
     }
     if (!l.picture)
         scene.missing.append(m->path);
     return bool(l.picture);
+}
+
+SceneBuilder::Source &SceneBuilder::source(const Media &m, const Clip &c, const Options &o, bool background, Ticks first)
+{
+    const bool small = o.useProxies && !m.proxy.isEmpty();
+    const QString path = small ? m.proxy : m.path;
+    Source &s = m_sources[small ? c.id + "~" : c.id];
+    s.lastUse = m_tick;
+    if (s.path != path) {
+        s = {};
+        s.path = path;
+        s.lastUse = m_tick;
+        const auto open = [path, original = m.path, hardware = o.hardwareDecoding] {
+            VideoReader::Options ro;
+            ro.hardware = hardware;
+            auto r = VideoReader::open(path, ro);
+            // The copy may have been deleted behind our back.
+            return r || path == original ? std::move(r) : VideoReader::open(original, ro);
+        };
+        if (background) {
+            s.opening = std::make_shared<Opening>();
+            m_pool.start([open, job = s.opening, first, reverse = c.reverse] {
+                job->reader = open();
+                if (job->reader)
+                    job->reader->frameAt(first, reverse);
+                job->done.release();
+            });
+        } else {
+            s.reader = open();
+        }
+    }
+    if (s.opening && !background) {
+        s.opening->done.acquire();
+        s.reader = std::move(s.opening->reader);
+        s.opening.reset();
+    }
+    return s;
+}
+
+void SceneBuilder::prepare(const Project &p, Ticks t, const Options &o)
+{
+    for (const Track &track : p.tracks) {
+        if (track.hidden || track.kind == TrackKind::Audio)
+            continue;
+        for (int i = 0; i < track.clips.size(); ++i) {
+            const Clip &c = track.clips[i];
+            if (c.start <= t || c.start > t + 2 * kSecond)
+                continue;
+            const Media *m = p.mediaById(c.mediaId);
+            if (!m || m->kind != MediaKind::Video)
+                continue;
+            TransitionSpan span;
+            const Ticks local = transitionAt(track, i, &span) ? std::min<Ticks>(0, span.from - c.start) : 0;
+            source(*m, c, o, true, std::clamp<Ticks>(c.sourceTime(local), 0, std::max<Ticks>(0, m->duration)));
+        }
+    }
 }
 
 ScenePtr SceneBuilder::build(const Project &p, Ticks t, const Options &o)
@@ -105,13 +157,18 @@ ScenePtr SceneBuilder::build(const Project &p, Ticks t, const Options &o)
         }
     }
     // Open files are kept for a while, since playback usually returns to them.
+    // Copies that the project no longer mentions are let go at once: they may be deleted.
+    QSet<QString> known;
+    for (const Media &m : p.media)
+        known << m.path << m.proxy;
     for (auto it = m_sources.begin(); it != m_sources.end();)
-        it = m_tick - it->second.lastUse > 90 ? m_sources.erase(it) : std::next(it);
+        it = (m_tick - it->second.lastUse > 90 || !known.contains(it->second.path)) && !it->second.opening ? m_sources.erase(it) : std::next(it);
     return scene;
 }
 
 void SceneBuilder::forget()
 {
+    m_pool.waitForDone();
     m_sources.clear();
     m_stills.clear();
 }

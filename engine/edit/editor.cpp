@@ -85,9 +85,11 @@ void Editor::cancelGesture()
     m_gesture = false;
 }
 
-void Editor::amend(const std::function<void(Project &)> &change)
+void Editor::amend(const std::function<void(Project &)> &change, bool saved)
 {
     change(m_now);
+    if (!saved)
+        change(m_saved);
     for (auto *list : {&m_undo, &m_redo})
         for (Step &s : *list)
             change(s.before);

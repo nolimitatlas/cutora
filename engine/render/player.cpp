@@ -5,7 +5,11 @@ namespace cutora {
 
 static constexpr int kRing = kSampleRate / 2;      // frames
 static constexpr int kAhead = kSampleRate * 3 / 10; // sound prepared in advance
-static constexpr size_t kPicturesAhead = 6;
+static constexpr size_t kPicturesAhead = 6, kFewestAhead = 3;
+static constexpr qint64 kQueueBytes = 96ll << 20;
+static constexpr int kPatience = 25; // ms spent on catching up before an older picture is shown
+
+static qint64 steadyNow() { return std::chrono::steady_clock::now().time_since_epoch() / std::chrono::nanoseconds(1); }
 
 Player::Player(QObject *parent) : QObject(parent), m_project(std::make_shared<Project>()), m_ring(size_t(kRing) * 2)
 {
@@ -39,7 +43,7 @@ void Player::setProject(const Project &p)
 void Player::setOptions(const SceneBuilder::Options &o)
 {
     std::lock_guard l(m_mutex);
-    if (o.useProxies == m_options.useProxies && o.textScale == m_options.textScale && o.hardwareDecoding == m_options.hardwareDecoding)
+    if (o == m_options)
         return;
     m_options = o;
     if (!m_playing)
@@ -63,9 +67,11 @@ void Player::restartAt(Ticks t)
     {
         std::lock_guard l(m_mutex);
         m_start = std::max<Ticks>(0, t);
+        m_stats = {};
         ++m_epoch;
         m_ready.clear();
         m_written = m_played = 0;
+        m_chunk = 0;
         m_timer.start();
     }
     m_wake.notify_all();
@@ -110,8 +116,10 @@ Ticks Player::position() const
     if (!m_playing)
         return m_start;
     if (m_useSound) {
-        // What was handed over is heard a little later.
-        const qint64 heard = std::max<qint64>(0, m_played - m_device.latencyFrames());
+        // What was handed over is heard a little later. The device takes whole
+        // chunks; in between the clock runs on evenly.
+        const qint64 since = (steadyNow() - m_chunkAt.load(std::memory_order_acquire)) * kSampleRate / 1'000'000'000, chunk = m_chunk;
+        const qint64 heard = std::max<qint64>(0, m_played - chunk + std::clamp<qint64>(since, 0, chunk) - m_device.latencyFrames());
         return m_start + heard * kTicksPerSample;
     }
     return std::max<Ticks>(0, m_start + Ticks(double(m_timer.nsecsElapsed()) * 1e-9 * m_rate * double(kSecond)));
@@ -130,6 +138,8 @@ void Player::fillDevice(float *out, int frames)
         }
     std::fill(out + have * 2, out + frames * 2, 0.f);
     // If sound is not ready in time the clock waits, so the picture stays in step.
+    m_chunk.store(have, std::memory_order_relaxed);
+    m_chunkAt.store(steadyNow(), std::memory_order_release);
     m_played.store(at + have, std::memory_order_release);
     m_level = std::max(peak, m_level * 0.85f);
 }
@@ -172,6 +182,15 @@ void Player::pictureLoop()
     SceneBuilder builder;
     quint64 epoch = 0;
     qint64 next = 0;
+    Ticks exact = -1; // the moment last shown at rest from the originals
+    const auto room = [this] {
+        if (m_ready.size() < kFewestAhead)
+            return true;
+        qint64 bytes = 0;
+        for (const ScenePtr &s : m_ready)
+            bytes += s->bytes;
+        return m_ready.size() < kPicturesAhead && bytes < kQueueBytes;
+    };
     for (;;) {
         std::shared_ptr<const Project> project;
         SceneBuilder::Options options;
@@ -179,7 +198,7 @@ void Player::pictureLoop()
         bool playing;
         {
             std::unique_lock l(m_mutex);
-            m_wake.wait(l, [&] { return m_quit || epoch != m_epoch || (m_playing && m_ready.size() < kPicturesAhead); });
+            m_wake.wait(l, [&] { return m_quit || epoch != m_epoch || (m_playing && room()); });
             if (m_quit)
                 return;
             project = m_project;
@@ -207,6 +226,14 @@ void Player::pictureLoop()
                 continue;
             }
         }
+        if (playing) {
+            exact = -1;
+            if (m_rate == 1)
+                builder.prepare(*project, t, options);
+            options.patience = kPatience;
+        } else if (t == exact) {
+            options.useProxies = false; // the originals are already open at this place
+        }
         ScenePtr scene = builder.build(*project, t, options);
         {
             std::lock_guard l(m_mutex);
@@ -214,8 +241,26 @@ void Player::pictureLoop()
                 continue; // the user has moved on
             m_ready.push_back(scene);
         }
-        if (!playing)
+        if (playing)
+            continue;
+        emit sceneReady();
+        if (scene->proxies) { // now that the user has stopped, show the real thing
+            {
+                std::unique_lock l(m_mutex);
+                if (m_wake.wait_for(l, std::chrono::milliseconds(150), [&] { return m_quit || epoch != m_epoch; }))
+                    continue;
+            }
+            options.useProxies = false;
+            scene = builder.build(*project, t, options);
+            {
+                std::lock_guard l(m_mutex);
+                if (epoch != m_epoch)
+                    continue;
+                m_ready.push_back(scene);
+            }
             emit sceneReady();
+        }
+        exact = t;
     }
 }
 
@@ -237,6 +282,8 @@ ScenePtr Player::sceneFor()
         }
         if (took) {
             ++m_stats.shown;
+            if (!m_shown->behind)
+                ++m_shownTotal;
             m_wake.notify_all();
         }
         result = m_shown;

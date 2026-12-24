@@ -25,7 +25,8 @@ public:
     void endGesture();
     void cancelGesture();
     // Changes that are not the user's doing (proxy finished, file moved).
-    void amend(const std::function<void(Project &)> &change);
+    // They are in every step of the history, too. `saved` false: nothing worth saving.
+    void amend(const std::function<void(Project &)> &change, bool saved = true);
 
     bool canUndo() const { return !m_undo.isEmpty(); }
     bool canRedo() const { return !m_redo.isEmpty(); }

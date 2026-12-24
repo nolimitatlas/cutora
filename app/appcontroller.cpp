@@ -1,5 +1,6 @@
 #include "appcontroller.h"
 #include "edit/subtitles.h"
+#include "exportcontroller.h"
 #include "media/cache.h"
 #include "media/probe.h"
 #include "render/compositor.h"
@@ -78,7 +79,12 @@ AppController::AppController(Studio *studio, QObject *parent) : QObject(parent),
     connect(m_studio, &Studio::optionsChanged, this, [this] {
         m_settings->setValue("options", QVariantMap{{"magnet", m_studio->magnet()}, {"linkage", m_studio->linkage()}, {"snapping", m_studio->snapping()}});
     });
-    const auto options = [this] { m_studio->player()->setOptions({true, 1, setting("hardwareDecoding", true).toBool()}); };
+    m_proxies = new ProxyKeeper(m_studio, this);
+    connect(ExportController::instance(), &ExportController::changed, this, [this] { m_proxies->setExporting(ExportController::instance()->running()); });
+    const auto options = [this] {
+        m_studio->player()->setOptions({.useProxies = true, .hardwareDecoding = setting("hardwareDecoding", true).toBool()});
+        m_proxies->setLimits(setting("proxies", true).toBool(), qint64(setting("cacheLimit", 2.0).toDouble() * (1 << 30)));
+    };
     options();
     connect(this, &AppController::settingsChanged, this, options);
     refreshProjects();
@@ -177,6 +183,7 @@ bool AppController::newProject(const QString &name, int w, int h, int num, int d
 void AppController::opened(const Project &p, const QString &path, bool matchFirstClip)
 {
     m_path = path;
+    m_proxies->reopened();
     m_studio->load(p, matchFirstClip);
     m_settings->setValue("session/open", path);
     m_settings->sync();
@@ -823,11 +830,9 @@ double AppController::cacheSize(const QString &kind) const { return double(cache
 void AppController::clearCache(const QString &kind)
 {
     if (kind.isEmpty() || kind == "proxies")
-        m_studio->editor().amend([](Project &p) {
-            for (Media &m : p.media)
-                m.proxy.clear();
-        });
-    cache::clear(kind);
+        m_proxies->removeAll();
+    if (kind != "proxies")
+        cache::clear(kind);
     emit toast(tr("Cache cleared."));
 }
 

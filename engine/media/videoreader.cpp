@@ -1,4 +1,5 @@
 #include "videoreader.h"
+#include <QElapsedTimer>
 #include <QThread>
 #include <algorithm>
 
@@ -167,8 +168,39 @@ bool VideoReader::seek(Ticks t)
     return r >= 0;
 }
 
-PicturePtr VideoReader::frameAt(Ticks t, bool backwards)
+Ticks VideoReader::keyframeBefore(Ticks t) const
 {
+    AVStream *s = m_fmt->streams[m_stream];
+    const int64_t ts = av_rescale_q(t + m_origin, ff::kTickBase, s->time_base);
+    if (!avformat_index_get_entry_from_timestamp(s, ts, AVSEEK_FLAG_ANY))
+        return -1;
+    const AVIndexEntry *e = avformat_index_get_entry_from_timestamp(s, ts, AVSEEK_FLAG_BACKWARD);
+    return e ? ff::toTicks(e->timestamp, s->time_base) - m_origin : -1;
+}
+
+double VideoReader::fps() const
+{
+    const AVRational r = av_guess_frame_rate(m_fmt.get(), m_fmt->streams[m_stream], nullptr);
+    return r.num > 0 && r.den > 0 ? av_q2d(r) : 30;
+}
+
+Ticks VideoReader::duration() const { return m_fmt->duration > 0 ? av_rescale_q(m_fmt->duration, AVRational{1, AV_TIME_BASE}, ff::kTickBase) : 0; }
+
+PicturePtr VideoReader::next(Ticks *at)
+{
+    m_cur = decodeNext();
+    if (!m_cur)
+        return nullptr;
+    *at = m_cur.pts;
+    return convert(m_cur);
+}
+
+PicturePtr VideoReader::frameAt(Ticks t, bool backwards, int patience)
+{
+    QElapsedTimer clock;
+    clock.start();
+    const bool wasBehind = std::exchange(m_behind, false);
+
     // Container times are rounded (often to 1 ms), so a request for exactly the
     // start of a frame could otherwise land on the one before it.
     t += kSecond / 2000;
@@ -178,7 +210,17 @@ PicturePtr VideoReader::frameAt(Ticks t, bool backwards)
             if (it->pts <= t)
                 return convert(*it);
     }
-    const bool reachable = m_cur && t >= m_cur.pts && (t < m_cur.pts + kSeekAhead || (m_next && t < m_next.pts) || !m_next);
+    // Seeking only helps if it lands beyond what is decoded already; otherwise it
+    // would start the same stretch again.
+    const auto worthGoingOn = [&] {
+        if (!m_next || t < m_next.pts + kSecond / 4)
+            return true;
+        if (const Ticks key = keyframeBefore(t); key >= 0)
+            return key <= m_next.pts;
+        return t < m_cur.pts + kSeekAhead || (wasBehind && t < m_asked + kSecond / 2);
+    };
+    const bool reachable = m_cur && t >= m_cur.pts && worthGoingOn();
+    m_asked = t;
     if (!reachable) {
         Ticks target = t;
         for (int attempt = 0; attempt < 4; ++attempt) {
@@ -198,7 +240,16 @@ PicturePtr VideoReader::frameAt(Ticks t, bool backwards)
     const auto budget = [&] { return size_t(std::clamp<qint64>(kHistoryBytes / std::max<qint64>(m_frameBytes, 1), 4, 90)); };
     if (!backwards)
         m_history.clear();
+    const AVDiscard normal = m_options.keyframesOnly ? AVDISCARD_NONKEY : AVDISCARD_DEFAULT;
     while (m_next && t >= m_next.pts) {
+        if (patience > 0 && !backwards) {
+            if (clock.elapsed() > patience) {
+                m_behind = true;
+                break;
+            }
+            // Pictures no other picture depends on can be left out while hurrying.
+            m_codec->skip_frame = t - m_next.pts > kSecond / 4 ? AVDISCARD_NONREF : normal;
+        }
         if (backwards) {
             if (!m_frameBytes)
                 m_frameBytes = av_image_get_buffer_size(m_hwFormat == AV_PIX_FMT_NONE ? AVPixelFormat(m_cur.frame->format) : AV_PIX_FMT_NV12, m_cur.frame->width, m_cur.frame->height, 1);
@@ -211,6 +262,7 @@ PicturePtr VideoReader::frameAt(Ticks t, bool backwards)
         m_cur = m_next;
         m_next = decodeNext();
     }
+    m_codec->skip_frame = normal;
     return convert(m_cur);
 }
 
@@ -279,6 +331,13 @@ PicturePtr VideoReader::convert(Timed &t)
     if (usesHardware())
         t.frame = f; // release the decoder surface
     return p;
+}
+
+AVPixelFormat pixelFormat(const Picture &p)
+{
+    return p.format == Picture::Format::Rgba ? AV_PIX_FMT_RGBA
+        : p.format == Picture::Format::Nv12 ? (p.bytesPerSample == 2 ? AV_PIX_FMT_P010LE : AV_PIX_FMT_NV12)
+        : p.bytesPerSample == 2 ? AV_PIX_FMT_YUV420P10LE : AV_PIX_FMT_YUV420P;
 }
 
 } // namespace cutora

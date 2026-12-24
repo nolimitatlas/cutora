@@ -3,7 +3,9 @@
 # number as twelve black or white bars, so a test can tell exactly which one it got.
 # Usage: make_fixtures.sh OUTDIR
 set -e
-OUT="$1"; mkdir -p "$OUT"; [ -f "$OUT/.done" ] && exit 0
+OUT="$1"; mkdir -p "$OUT"
+VERSION="$(sha1sum < "$0")" # made again whenever this script changes
+[ "$(cat "$OUT/.done" 2>/dev/null)" = "$VERSION" ] && exit 0
 BARS="geq=lum='if(mod(floor(N/pow(2,floor(X/(W/12)))),2),235,16)':cb=128:cr=128"
 v() { echo "color=black:s=${1}:r=${2}:d=${3},format=yuv420p,$BARS"; }
 TONE="aevalsrc='0.5*sin(2*PI*440*t)|0.25*sin(2*PI*660*t)':s=48000"
@@ -32,4 +34,6 @@ ff -i "$OUT/rotated.mp4" -frames:v 1 "$OUT/rotated_ref.png"
 ff -f lavfi -i "gradients=s=960x540:c0=0x10182a:c1=0xf08a4b:c2=0x4bb8f0:c3=0xf4e4c0:nb_colors=4:x0=0:y0=0:x1=960:y1=540:d=0.04,drawbox=x=330:y=150:w=300:h=260:color=0xc83c50:t=fill,drawbox=x=420:y=210:w=120:h=120:color=0xffffff:t=fill,drawgrid=w=96:h=108:t=2:c=0x00000060" -frames:v 1 "$OUT/scene_a.png" &
 ff -f lavfi -i "testsrc2=s=960x540:d=0.04" -frames:v 1 "$OUT/scene_b.png" &
 wait
-touch "$OUT/.done"
+# Large, with a single keyframe: the hardest case for playback.
+ff -f lavfi -i "$(v 320x180 30 6),scale=3840:2160:flags=neighbor" -c:v libopenh264 -b:v 12M -g 1000 "$OUT/uhd.mp4"
+echo "$VERSION" > "$OUT/.done"

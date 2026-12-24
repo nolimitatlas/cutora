@@ -4,7 +4,9 @@
 #include "textrender.h"
 #include <QCache>
 #include <QColor>
+#include <QSemaphore>
 #include <QSet>
+#include <QThreadPool>
 #include <map>
 
 namespace cutora {
@@ -32,6 +34,9 @@ struct Scene {
     QColor background;
     QList<SceneItem> items; // bottom to top
     QStringList missing;    // files that could not be shown
+    bool behind = false;    // some picture is older than it should be
+    bool proxies = false;   // some picture comes from a small copy
+    qint64 bytes = 0;       // memory held by video pictures
 };
 using ScenePtr = std::shared_ptr<const Scene>;
 
@@ -39,30 +44,43 @@ using ScenePtr = std::shared_ptr<const Scene>;
 // this class, which is what keeps them identical. Not thread safe.
 class SceneBuilder {
 public:
+    SceneBuilder() { m_pool.setMaxThreadCount(2); }
+    ~SceneBuilder() { m_pool.waitForDone(); }
     struct Options {
         bool useProxies = false;
         double textScale = 1; // output pixels per project pixel
         bool hardwareDecoding = true;
+        int patience = 0;         // ms per video before an older picture will do; 0: always exact
+        bool operator==(const Options &) const = default;
     };
     ScenePtr build(const Project &p, Ticks t, const Options &o);
+    // Opens videos that are about to appear, so that playback does not stop at cuts.
+    void prepare(const Project &p, Ticks t, const Options &o);
     void forget(); // closes all files
 
     // Size of a clip on the canvas at scale 1.
     static QSizeF layerSize(const Project &p, const Clip &c);
 
 private:
+    struct Opening {
+        QSemaphore done;
+        std::unique_ptr<VideoReader> reader;
+    };
     struct Source {
         QString path;
         std::unique_ptr<VideoReader> reader;
         bool failed = false;
         quint64 lastUse = 0;
+        std::shared_ptr<Opening> opening; // being opened in the background
     };
+    Source &source(const Media &m, const Clip &c, const Options &o, bool background, Ticks first);
     bool fill(SceneLayer &l, const Project &p, const Clip &c, Ticks t, const Options &o, Scene &scene);
 
-    std::map<QString, Source> m_sources; // by clip id
+    std::map<QString, Source> m_sources; // by clip id, separately for proxies
     QCache<QString, PicturePtr> m_stills{256}; // cost in MB
     TextRenderer m_text;
     quint64 m_tick = 0;
+    QThreadPool m_pool;
 };
 
 } // namespace cutora

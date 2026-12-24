@@ -1,4 +1,5 @@
 #pragma once
+#include "proxies.h"
 #include "studio.h"
 #include <QDateTime>
 #include <QFile>
@@ -20,6 +21,7 @@ class AppController : public QObject {
     Q_PROPERTY(QString saveState READ saveState NOTIFY saveStateChanged) // saved, changed, error
     Q_PROPERTY(QVariantList projects READ projects NOTIFY projectsChanged)
     Q_PROPERTY(QVariantMap recovery READ recovery NOTIFY recoveryChanged)
+    Q_PROPERTY(cutora::ProxyKeeper *proxies READ proxies CONSTANT)
     Q_PROPERTY(int importing READ importing NOTIFY importingChanged)
     Q_PROPERTY(int missingCount READ missingCount NOTIFY missingChanged)
     Q_PROPERTY(QVariantList shortcuts READ shortcuts NOTIFY shortcutsChanged)
@@ -38,6 +40,7 @@ public:
     QString saveState() const { return m_saveState; }
     QVariantList projects() const { return m_projects; }
     QVariantMap recovery() const { return m_recovery; }
+    ProxyKeeper *proxies() const { return m_proxies; }
     int importing() const { return m_importing; }
     int missingCount() const { return int(m_studio->missing().size()); }
     QVariantList shortcuts() const;
@@ -113,6 +116,7 @@ private:
     void remember(const QString &path, bool forget = false);
 
     Studio *m_studio;
+    ProxyKeeper *m_proxies;
     std::unique_ptr<QSettings> m_settings;
     QString m_path, m_saveState = QStringLiteral("saved");
     QVariantList m_projects;

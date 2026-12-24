@@ -22,3 +22,10 @@ foreach(t tst_media tst_render tst_audio tst_export tst_player tst_app)
   target_compile_definitions(${t} PRIVATE CUTORA_FIXTURES="${FIXTURES}" CUTORA_OUT="${CMAKE_BINARY_DIR}")
 endforeach()
 set_tests_properties(tst_player tst_app PROPERTIES ENVIRONMENT "CUTORA_AUDIO=null")
+set_tests_properties(tst_player PROPERTIES RUN_SERIAL TRUE) # measures real time
+
+if(WIN32)
+  add_executable(perf perf.cpp)
+  target_link_libraries(perf PRIVATE Qt6::Test cutora_app cutora_appplugin psapi)
+  target_compile_definitions(perf PRIVATE CUTORA_FIXTURES="${FIXTURES}" CUTORA_OUT="${CMAKE_BINARY_DIR}")
+endif()

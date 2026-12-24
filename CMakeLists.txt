@@ -35,7 +35,7 @@ add_library(miniaudio STATIC third_party/miniaudio/miniaudio.c)
 add_library(cutora_engine STATIC
   engine/media/ffmpeg.h engine/media/worker.h engine/media/picture.h engine/media/probe.h engine/media/probe.cpp
   engine/media/videoreader.h engine/media/videoreader.cpp engine/media/pcmreader.h engine/media/pcmreader.cpp
-  engine/media/cache.h engine/media/cache.cpp
+  engine/media/cache.h engine/media/cache.cpp engine/media/proxy.h engine/media/proxy.cpp
   engine/render/effects.h engine/render/effects.cpp engine/render/animation.h engine/render/animation.cpp
   engine/render/textrender.h engine/render/textrender.cpp engine/render/scene.h engine/render/scene.cpp
   engine/render/compositor.h engine/render/compositor.cpp

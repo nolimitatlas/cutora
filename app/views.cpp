@@ -55,6 +55,8 @@ public:
         p.outside = m_outside;
         p.toScreen = true;
         m_compositor->present(cb, renderTarget(), m_canvas, p);
+        if (m_player->playing())
+            update(); // follow the display, not a timer
     }
 
 private:
@@ -88,7 +90,7 @@ void PreviewItem::watchSpeed()
 {
     Studio *st = Studio::instance();
     const Player::Stats s = st->player()->takeStats();
-    if (m_quality > 0 || !st->playing() || st->player()->rate() != 1 || s.shown + s.late < 10)
+    if (m_quality > 0 || !st->playing() || st->player()->rate() != 1 || s.shown + s.late < 5)
         return;
     const double late = double(s.late) / (s.shown + s.late);
     if (late > 0.15 && m_auto > 0.3) {

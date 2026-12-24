@@ -20,7 +20,14 @@ public:
 
     // `backwards` keeps recent pictures so that reverse playback need not
     // decode the same stretch once per frame.
-    PicturePtr frameAt(Ticks t, bool backwards = false);
+    // With `patience` (in ms) it gives up catching up after that long and returns the
+    // newest picture it has; behind() then tells that it is not the right one yet.
+    PicturePtr frameAt(Ticks t, bool backwards = false, int patience = 0);
+    bool behind() const { return m_behind; }
+    // Every picture of the file in order; null at the end. Not to be mixed with frameAt().
+    PicturePtr next(Ticks *at);
+    double fps() const;
+    Ticks duration() const;
     bool usesHardware() const { return m_hwFormat != AV_PIX_FMT_NONE; }
 
 private:
@@ -34,6 +41,7 @@ private:
     bool openCodec(bool hardware, QString *error);
     Timed decodeNext();
     bool seek(Ticks t);
+    Ticks keyframeBefore(Ticks t) const; // -1 if the file's index does not reach that far
     PicturePtr convert(Timed &t);
     static AVPixelFormat pickFormat(AVCodecContext *c, const AVPixelFormat *list);
 
@@ -45,11 +53,13 @@ private:
     AVPixelFormat m_hwFormat = AV_PIX_FMT_NONE;
     Options m_options;
     int m_stream = -1, m_rotation = 0;
-    Ticks m_origin = 0;
-    bool m_eof = false, m_flushed = false;
+    Ticks m_origin = 0, m_asked = 0;
+    bool m_eof = false, m_flushed = false, m_behind = false;
     Timed m_cur, m_next;
     std::deque<Timed> m_history; // oldest first, only while going backwards
     qint64 m_frameBytes = 0;
 };
+
+AVPixelFormat pixelFormat(const Picture &p);
 
 } // namespace cutora

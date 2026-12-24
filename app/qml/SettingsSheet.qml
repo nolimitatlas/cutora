@@ -31,6 +31,11 @@ Sheet {
                 label: qsTr("Video decoding")
                 Toggle { text: qsTr("Use the graphics chip for large videos"); checked: { App.settingsTick; return App.setting("hardwareDecoding", true) } onToggled: App.setSetting("hardwareDecoding", checked) }
             }
+            Field {
+                label: qsTr("Smooth preview")
+                Toggle { text: qsTr("Make small preview copies of large videos"); checked: { App.settingsTick; return App.setting("proxies", true) } onToggled: App.setSetting("proxies", checked) }
+            }
+            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.dim; font.pixelSize: Theme.small; text: qsTr("The copies are only shown during playback. A paused picture and every export use the original.") }
             Item { Layout.fillHeight: true }
         }
     }
@@ -87,6 +92,7 @@ Sheet {
         ColumnLayout {
             id: box
             property int tick: 0
+            Connections { target: App.proxies; function onChanged() { if (App.proxies.waiting === 0) ++box.tick } }
             Repeater {
                 model: [{ id: "thumbs", label: qsTr("Timeline pictures") }, { id: "waves", label: qsTr("Waveforms") }, { id: "proxies", label: qsTr("Preview copies of large videos") }]
                 RowLayout {

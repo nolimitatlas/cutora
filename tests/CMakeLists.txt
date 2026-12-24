@@ -9,3 +9,8 @@ endfunction()
 
 cutora_test(tst_model cutora_model)
 cutora_test(tst_edit cutora_model)
+
+cutora_test(tst_media cutora_engine)
+
+set(FIXTURES ${CMAKE_BINARY_DIR}/fixtures)
+target_compile_definitions(tst_media PRIVATE CUTORA_FIXTURES="${FIXTURES}")

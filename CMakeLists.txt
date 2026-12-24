@@ -19,5 +19,21 @@ add_library(cutora_model STATIC
 target_include_directories(cutora_model PUBLIC engine)
 target_link_libraries(cutora_model PUBLIC Qt6::Core)
 
+# FFmpeg (LGPL shared build, see tools/setup_windows.py)
+set(FFMPEG_DIR "$ENV{CUTORA_FFMPEG}" CACHE PATH "Folder with FFmpeg's include, lib and bin")
+add_library(ffmpeg INTERFACE)
+target_include_directories(ffmpeg SYSTEM INTERFACE ${FFMPEG_DIR}/include)
+foreach(l avformat avcodec swscale swresample avutil)
+  find_library(FF_${l} NAMES ${l} PATHS ${FFMPEG_DIR}/lib REQUIRED NO_DEFAULT_PATH)
+  target_link_libraries(ffmpeg INTERFACE ${FF_${l}})
+endforeach()
+
+add_library(cutora_engine STATIC
+  engine/media/ffmpeg.h engine/media/picture.h engine/media/probe.h engine/media/probe.cpp
+  engine/media/videoreader.h engine/media/videoreader.cpp engine/media/pcmreader.h engine/media/pcmreader.cpp
+  engine/media/cache.h engine/media/cache.cpp)
+target_link_libraries(cutora_engine PUBLIC cutora_model Qt6::Gui ffmpeg)
+target_precompile_headers(cutora_engine PRIVATE <QtGui> <vector> <memory> <algorithm>)
+
 enable_testing()
 add_subdirectory(tests)

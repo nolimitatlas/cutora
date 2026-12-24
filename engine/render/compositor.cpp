@@ -369,6 +369,8 @@ std::shared_ptr<Compositor::Target> Compositor::layerContent(QRhiCommandBuffer *
     const QColor key(c.chromaColor);
     u.set(5, key.redF(), key.greenF(), key.blueF(), c.chromaKey ? 1 : 0);
     u.set(6, c.value("keySimilarity", l.local), c.value("keySmooth", l.local), c.value("keySpill", l.local), p.premultiplied ? 1 : 0);
+    u.set(7, l.steady.a, l.steady.b, l.steady.tx, l.steady.ty);
+    u.set(8, double(p.displayWidth()) / p.displayHeight());
     auto out = acquire(size);
     draw(cb, *out, false, QStringLiteral("source"), {pl.tex[0].get(), pl.tex[1] ? pl.tex[1].get() : m_white.get(), pl.tex[2] ? pl.tex[2].get() : m_white.get()}, u);
     out = adjust(cb, out, [&](const char *k) { return c.value(QLatin1String(k), l.local); }, c.curves, c.lut, toSeconds(l.local), 1);

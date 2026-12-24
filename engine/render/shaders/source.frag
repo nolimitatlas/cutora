@@ -11,6 +11,8 @@ layout(std140, binding = 0) uniform U {
     vec4 flags;  // rotation / 90, flip h, flip v, transfer (1 PQ, 2 HLG)
     vec4 key;    // rgb, enabled
     vec4 keyp;   // similarity, smoothness, spill, premultiplied
+    vec4 steady; // stabilisation: a, b, shift in picture heights around the centre
+    vec4 shape;  // width / height
 } u;
 layout(binding = 1) uniform sampler2D tex0;
 layout(binding = 2) uniform sampler2D tex1;
@@ -54,6 +56,9 @@ vec3 toneMap(vec3 c)
 vec4 fetch(vec2 p)
 {
     p = u.crop.xy + p * u.crop.zw;
+    vec2 q = (p - 0.5) * vec2(u.shape.x, 1.0);
+    p = vec2(u.steady.x * q.x - u.steady.y * q.y, u.steady.y * q.x + u.steady.x * q.y) + u.steady.zw;
+    p = p / vec2(u.shape.x, 1.0) + 0.5;
     if (u.flags.x > 2.5) p = vec2(1.0 - p.y, p.x);
     else if (u.flags.x > 1.5) p = 1.0 - p;
     else if (u.flags.x > 0.5) p = vec2(p.y, 1.0 - p.x);

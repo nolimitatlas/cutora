@@ -33,7 +33,7 @@ QString key(const QString &path)
     return QString::fromLatin1(QCryptographicHash::hash(id, QCryptographicHash::Sha1).toHex().left(20));
 }
 
-static const QStringList kKinds{"thumbs", "waves", "proxies"};
+static const QStringList kKinds{"thumbs", "waves", "proxies", "motion"};
 
 qint64 size(const QString &kind)
 {

@@ -2,6 +2,7 @@
 #include "../media/videoreader.h"
 #include "../model/project.h"
 #include "textrender.h"
+#include "../analysis/motion.h"
 #include <QCache>
 #include <QColor>
 #include <QSemaphore>
@@ -16,6 +17,7 @@ struct SceneLayer {
     Ticks local = 0; // time within the clip
     PicturePtr picture;
     QSizeF size;     // on the canvas at scale 1, in project pixels
+    Similarity steady; // stabilisation: where the picture is read from, see Steady::at
 };
 
 struct SceneItem {
@@ -34,6 +36,7 @@ struct Scene {
     QColor background;
     QList<SceneItem> items; // bottom to top
     QStringList missing;    // files that could not be shown
+    bool unsteady = false;  // stabilisation is wanted but not measured yet
     bool behind = false;    // some picture is older than it should be
     bool proxies = false;   // some picture comes from a small copy
     qint64 bytes = 0;       // memory held by video pictures
@@ -50,6 +53,7 @@ public:
         bool useProxies = false;
         double textScale = 1; // output pixels per project pixel
         bool hardwareDecoding = true;
+        bool measure = false;     // measure missing camera paths on the spot (export)
         int patience = 0;         // ms per video before an older picture will do; 0: always exact
         bool operator==(const Options &) const = default;
     };
@@ -77,6 +81,15 @@ private:
     bool fill(SceneLayer &l, const Project &p, const Clip &c, Ticks t, const Options &o, Scene &scene);
 
     std::map<QString, Source> m_sources; // by clip id, separately for proxies
+    struct Steadied {
+        QString path;
+        Ticks from = 0, to = 0;
+        double strength = 0;
+        std::shared_ptr<const CameraPath> camera;
+        std::unique_ptr<Steady> steady;
+    };
+    std::map<QString, Steadied> m_steady; // by clip id
+    const Steady *steady(const Media &m, const Clip &c, const Options &o);
     QCache<QString, PicturePtr> m_stills{256}; // cost in MB
     TextRenderer m_text;
     quint64 m_tick = 0;

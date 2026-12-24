@@ -62,6 +62,7 @@ int main(int argc, char **argv)
             return fail(err);
         SceneBuilder b;
         SceneBuilder::Options o;
+        o.measure = true;
         o.textScale = double(h) / project.height;
         return gpu->renderImage(*b.build(project, fromSeconds(p.value("at").toDouble()), o), size, p.isSet("transparent")).save(a[2]) ? 0 : fail("The picture could not be saved.");
     }

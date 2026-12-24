@@ -366,6 +366,7 @@ ExportResult exportProject(const Project &project, ExportSettings s, const std::
     Worker builder("scenes", [&] {
         SceneBuilder b;
         SceneBuilder::Options o;
+        o.measure = true;
         o.textScale = double(s.size.height()) / project.height;
         for (qint64 i = 0; i < frames; ++i) {
             const ScenePtr scene = b.build(project, from + s.fps.at(i), o);

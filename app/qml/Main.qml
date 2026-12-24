@@ -32,6 +32,7 @@ ApplicationWindow {
         onLoaded: fadeIn.restart()
         NumberAnimation on opacity { id: fadeIn; from: 0; to: 1; duration: 140 }
     }
+    UpdateNotice {}
     Toasts { id: toasts; anchors.fill: parent }
     Connections { target: App; function onToast(message, error) { toasts.show(message, error) } }
     Connections { target: Studio; function onToast(message) { toasts.show(message, false) } }

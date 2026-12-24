@@ -36,6 +36,13 @@ Sheet {
                 Toggle { text: qsTr("Make small preview copies of large videos"); checked: { App.settingsTick; return App.setting("proxies", true) } onToggled: App.setSetting("proxies", checked) }
             }
             Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.dim; font.pixelSize: Theme.small; text: qsTr("The copies are only shown during playback. A paused picture and every export use the original.") }
+            Field {
+                visible: App.updates.possible
+                label: qsTr("Updates")
+                Toggle { objectName: "updatesAutomatic"; Layout.fillWidth: true; text: qsTr("Tell me about new versions"); checked: App.updates.automatic; onToggled: App.updates.automatic = checked }
+                PushButton { text: App.updates.checking ? qsTr("Checking…") : qsTr("Check now"); implicitHeight: 26; enabled: !App.updates.checking; onClicked: App.updates.check() }
+            }
+            Label { visible: App.updates.possible; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: Theme.dim; font.pixelSize: Theme.small; text: qsTr("Looks once a day. Nothing about you or your projects is sent, and Cutora works without internet.") }
             Item { Layout.fillHeight: true }
         }
     }

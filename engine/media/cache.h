@@ -10,7 +10,7 @@ namespace cutora {
 
 // Where derived files live. Everything in here can be deleted at any time.
 namespace cache {
-QString dir(const QString &kind); // "thumbs", "waves", "proxies"; created on demand
+QString dir(const QString &kind); // "thumbs", "waves", "proxies", "motion"; created on demand
 QString key(const QString &path); // changes when the file does
 qint64 size(const QString &kind = {});
 void clear(const QString &kind = {});

@@ -26,6 +26,7 @@ public:
     bool behind() const { return m_behind; }
     // Every picture of the file in order; null at the end. Not to be mixed with frameAt().
     PicturePtr next(Ticks *at);
+    void start(Ticks t) { seek(t); } // next() goes on from the keyframe before `t`
     double fps() const;
     Ticks duration() const;
     bool usesHardware() const { return m_hwFormat != AV_PIX_FMT_NONE; }

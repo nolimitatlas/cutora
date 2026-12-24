@@ -4,6 +4,8 @@
 #include "media/probe.h"
 #include "render/compositor.h"
 #include <QGuiApplication>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QtQml/qqmlextensionplugin.h>
 Q_IMPORT_QML_PLUGIN(CutoraPlugin)
@@ -283,6 +285,35 @@ private slots:
         QCOMPARE(main().clips[0].speedCurve.size(), 3);
         QVERIFY(main().clips[0].duration < length);
         d.shot("35-speed");
+    }
+    void updateNotice()
+    {
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        const QUrl feed(QStringLiteral("http://127.0.0.1:%1/latest.json").arg(server.serverPort()));
+        connect(&server, &QTcpServer::newConnection, this, [&] {
+            QTcpSocket *s = server.nextPendingConnection();
+            connect(s, &QTcpSocket::readyRead, s, [s, feed] {
+                const QByteArray body = "{\"version\":\"9.1.0\",\"notes\":[\"Captions in more languages\",\"<b>Not</b> markup\",\"Faster export\"],\"page\":\"" + feed.toEncoded() + "\"}";
+                s->write("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+                s->disconnectFromHost();
+            });
+        });
+        Updates *u = app().updates();
+        u->setFeed(feed);
+        disconnect(u, &Updates::pageWanted, nullptr, nullptr); // no browser during tests
+        QSignalSpy page(u, &Updates::pageWanted);
+        u->checkIfDue();
+        QVERIFY(d.item("updateNotice"));
+        QTest::qWait(300);
+        QVERIFY(d.click("updateNotes"));
+        d.shot("38-update");
+        QVERIFY(d.click("updateGet"));
+        QCOMPARE(page.size(), 1);
+        QVERIFY(d.click("updateSkip"));
+        QCOMPARE(u->version(), QString());
+        QVERIFY(!AppDriver::find(d.win->contentItem(), "updateNotice"));
+        u->setFeed({});
     }
     void noInterfaceErrors()
     {

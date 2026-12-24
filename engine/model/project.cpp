@@ -98,6 +98,7 @@ const QList<ParamSpec> &clipParamSpecs()
             {"vignette", "Vignette", "color", -1, 1, 0, 100, ""},
             {"grain", "Grain", "color", 0, 1, 0, 100, ""},
             {"lutAmount", "LUT strength", "lut", 0, 1, 1, 100, "%"},
+            {"stabilise", "Stabilise", "stabilise", 0, 1, 0, 100, "%", false},
             {"volume", "Volume", "audio", 0, 4, 1, 100, "%"},
             {"pan", "Balance", "audio", -1, 1, 0, 100, ""},
             {"fadeIn", "Fade in", "audio", 0, 10, 0, 1, "s", false},

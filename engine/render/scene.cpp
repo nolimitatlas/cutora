@@ -49,6 +49,12 @@ bool SceneBuilder::fill(SceneLayer &l, const Project &p, const Clip &c, Ticks t,
         Source &s = source(*m, c, o, false, 0);
         if (s.reader) {
             l.picture = s.reader->frameAt(std::clamp<Ticks>(c.sourceTime(l.local), 0, std::max<Ticks>(0, m->duration)), c.reverse, o.patience);
+            if (const double k = c.value("stabilise", 0); k > 0 && !c.freeze) {
+                if (const Steady *st = steady(*m, c, o))
+                    l.steady = st->at(std::clamp<Ticks>(c.sourceTime(l.local), 0, std::max<Ticks>(0, m->duration)));
+                else
+                    scene.unsteady = true;
+            }
             scene.behind |= s.reader->behind();
             scene.proxies |= s.path != m->path;
             scene.bytes += l.picture ? l.picture->bytes() : 0;
@@ -57,6 +63,28 @@ bool SceneBuilder::fill(SceneLayer &l, const Project &p, const Clip &c, Ticks t,
     if (!l.picture)
         scene.missing.append(m->path);
     return bool(l.picture);
+}
+
+const Steady *SceneBuilder::steady(const Media &m, const Clip &c, const Options &o)
+{
+    // Transitions show a little more than the clip itself, so the correction covers that too.
+    const double strength = c.value("stabilise", 0);
+    const Ticks a = c.sourceTime(-kSecond), b = c.sourceTime(c.duration + kSecond);
+    const Ticks from = std::max<Ticks>(0, std::min(a, b)), to = std::min(m.duration, std::max(a, b));
+    Steadied &s = m_steady[c.id];
+    if (s.steady && s.path == m.path && s.from == from && s.to == to && s.strength == strength)
+        return s.steady.get();
+    if (s.path != m.path || !s.camera) {
+        s.path = m.path;
+        s.camera = CameraPath::load(m.path);
+        if (!s.camera && o.measure && CameraPath::measure(m.path, m.path))
+            s.camera = CameraPath::load(m.path);
+    }
+    s.from = from;
+    s.to = to;
+    s.strength = strength;
+    s.steady = s.camera ? std::make_unique<Steady>(s.camera, from, to, strength) : nullptr;
+    return s.steady.get();
 }
 
 SceneBuilder::Source &SceneBuilder::source(const Media &m, const Clip &c, const Options &o, bool background, Ticks first)

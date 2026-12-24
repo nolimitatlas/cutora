@@ -87,6 +87,10 @@ AppController::AppController(Studio *studio, QObject *parent) : QObject(parent),
     };
     options();
     connect(this, &AppController::settingsChanged, this, options);
+    m_updates = new Updates(m_settings.get(), version(), QUrl(QStringLiteral(CUTORA_UPDATE_URL)), this);
+    connect(m_updates, &Updates::message, this, &AppController::toast);
+    connect(m_updates, &Updates::pageWanted, this, [](const QUrl &page) { QDesktopServices::openUrl(page); });
+    QTimer::singleShot(4000, m_updates, &Updates::checkIfDue); // starting up comes first
     refreshProjects();
     m_pool.start([limit = qint64(setting("cacheLimit", 2.0).toDouble() * (1 << 30))] { cache::trim(limit); });
 }

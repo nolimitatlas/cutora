@@ -36,4 +36,17 @@ ff -f lavfi -i "testsrc2=s=960x540:d=0.04" -frames:v 1 "$OUT/scene_b.png" &
 wait
 # Large, with a single keyframe: the hardest case for playback.
 ff -f lavfi -i "$(v 320x180 30 6),scale=3840:2160:flags=neighbor" -c:v libopenh264 -b:v 12M -g 1000 "$OUT/uhd.mp4"
+# For the analyses: movements, cuts and rhythms that are known exactly.
+ff -f lavfi -i "color=gray:s=400x225:d=0.04,noise=alls=90:all_seed=5,scale=1600:900:flags=bicubic,format=yuv444p" -frames:v 1 "$OUT/detail.png"
+ff -f lavfi -i "color=gray:s=60x60:d=0.04,noise=alls=100:all_seed=9,scale=120:120:flags=bicubic,format=yuv444p,lutyuv=y='clip(val+38,16,235)'" -frames:v 1 "$OUT/patch.png"
+ff -loop 1 -r 30 -t 5 -i "$OUT/detail.png" -vf "format=yuv444p,rotate='0.02*sin(2*PI*2.3*t)':ow=iw:oh=ih,crop=640:360:x='400+60*t+24*sin(2*PI*3*t)':y='270+16*sin(2*PI*4.1*t)',scale,format=yuv420p" -c:v mpeg4 -q:v 2 "$OUT/shaky.mp4" &
+ff -loop 1 -r 30 -t 5 -i "$OUT/detail.png" -loop 1 -r 30 -t 5 -i "$OUT/patch.png" -filter_complex "[0]format=yuv444p,crop=640:360:x='200+20*t':y=200[b];[b][1]overlay=x='60+80*t':y='120+60*sin(t*1.5)':format=yuv444,format=yuv420p" -c:v mpeg4 -q:v 2 "$OUT/object.mp4" &
+ff -loop 1 -r 30 -t 1.5 -i "$OUT/detail.png" -f lavfi -t 2.2 -i "testsrc2=s=640x360:r=30" -f lavfi -t 1 -i "gradients=s=640x360:r=30:c0=0x10182a:c1=0xf08a4b:speed=0.05" -f lavfi -t 1.8 -i "mandelbrot=s=640x360:r=30" -filter_complex "[0]crop=640:360:x='100+200*t':y=100,format=yuv420p,setsar=1[a];[1]format=yuv420p,setsar=1[b];[2]format=yuv420p,setsar=1[c];[3]format=yuv420p,setsar=1[d];[a][b][c][d]concat=n=4" -c:v mpeg4 -q:v 3 "$OUT/cuts.mp4" &
+ff -f lavfi -i "aevalsrc='if(between(t,1,2.5)+between(t,4,4.4)+between(t,6,8),0.4*sin(2*PI*300*t),0.0005*sin(2*PI*50*t))':s=48000:d=9" -c:a pcm_s16le "$OUT/gaps.wav" &
+# 128 beats per minute from 0.7 s on: a drum on each beat, a quieter one between, a held chord
+ff -f lavfi -i "aevalsrc='if(gt(t,0.7),0.7*sin(2*PI*70*t)*exp(-18*mod(t-0.7,0.46875))+0.12*(random(0)-0.5)*exp(-40*mod(t-0.7,0.234375))+0.05*sin(2*PI*330*t),0)':s=48000:d=20" -c:a pcm_s16le "$OUT/beat128.wav" &
+ff -f lavfi -i "aevalsrc='(random(0)-0.5)*exp(-12*mod(t*(1+0.13*sin(t)),0.9))*(0.4+0.4*sin(t*0.7))':s=48000:d=12" -c:a pcm_s16le "$OUT/talk.wav" &
+wait
+# The same event from another device: starts 2.3456 s later, quieter, noisy, filtered
+ff -ss 2.3456 -i "$OUT/talk.wav" -f lavfi -i "anoisesrc=a=0.02:r=48000:seed=3" -filter_complex "[0]volume=0.4,lowpass=5000[a];[a][1]amix=inputs=2:duration=first:normalize=0" -c:a pcm_s16le "$OUT/talk2.wav"
 echo "$VERSION" > "$OUT/.done"

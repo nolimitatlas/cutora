@@ -21602,11 +21602,16 @@ static ma_result ma_context_get_MMDevice__wasapi(ma_context* pContext, ma_device
     over to a single thread to make everything safer, but in the meantime while we wait for that to come online I'm
     happy enough to use this hack instead.
     */
-    ma_CoInitializeEx(pContext, NULL, MA_COINIT_VALUE);
     {
+        /* Cutora patch: only undo a COM initialisation that succeeded. On a thread that is already single-threaded
+           (Qt's main thread) the call above fails with RPC_E_CHANGED_MODE, and the unconditional uninit ended the
+           thread's COM, unloading MMDevAPI under the enumerator just created. */
+        HRESULT initResult = ma_CoInitializeEx(pContext, NULL, MA_COINIT_VALUE);
         hr = ma_CoCreateInstance(pContext, &MA_CLSID_MMDeviceEnumerator, NULL, CLSCTX_ALL, &MA_IID_IMMDeviceEnumerator, (void**)&pDeviceEnumerator);
+        if (SUCCEEDED(initResult)) {
+            ma_CoUninitialize(pContext);
+        }
     }
-    ma_CoUninitialize(pContext);
 
     if (FAILED(hr)) {   /* <-- This is checking the call above to ma_CoCreateInstance(). */
         ma_log_postf(ma_context_get_log(pContext), MA_LOG_LEVEL_ERROR, "[WASAPI] Failed to create IMMDeviceEnumerator.\n");

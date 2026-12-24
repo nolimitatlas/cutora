@@ -4,6 +4,11 @@
 #include "media/probe.h"
 #include <QRandomGenerator>
 #include <QtTest>
+#include "audio/device.h"
+#include <thread>
+#ifdef Q_OS_WIN
+#include <objbase.h>
+#endif
 using namespace cutora;
 
 class TestAudio : public QObject {
@@ -193,6 +198,30 @@ private slots:
         set("eqHigh", 12);
         run(1, 1);
         QVERIFY(std::abs(rms(out, 9600, 30000) / plain - 1) < 0.05);
+    }
+
+    // The real sound card, on a thread whose COM is already single-threaded, as Qt's main thread is.
+    // miniaudio once ended that COM session, unloading the sound DLL and crashing at startup.
+    void realDeviceKeepsCom()
+    {
+#ifdef Q_OS_WIN
+        QVERIFY(SUCCEEDED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED)));
+#endif
+        qunsetenv("CUTORA_AUDIO");
+        std::atomic<int> asked = 0;
+        {
+            AudioOutput o;
+            if (!o.open([&](float *out, int n) { std::fill(out, out + n * 2, 0.f); asked += n; }))
+                QSKIP("no sound card on this machine");
+            o.start();
+            QTRY_VERIFY_WITH_TIMEOUT(asked > 4800, 3000);
+            o.stop();
+        }
+#ifdef Q_OS_WIN
+        QCOMPARE(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED), S_FALSE); // still on: S_OK would mean it had ended
+        CoUninitialize();
+        CoUninitialize();
+#endif
     }
 };
 QTEST_GUILESS_MAIN(TestAudio)

@@ -14,7 +14,7 @@ Last updated: 24 December 2026. Version 0.1.0, not yet released.
 | 6 Local AI | Not started |
 | 7 Mobile | Not started |
 | 8 Optimisation | Playback done, export speed not yet |
-| 9 Packaging | Not started. Cutora runs only from the build folder |
+| 9 Packaging | Started: a portable Windows zip (`tools/package_windows.sh`, 90 MB, 243 MB unpacked). No installer, not code-signed |
 
 ## Compared with CapCut on the desktop
 
@@ -37,7 +37,7 @@ What CapCut charges for is taken from [RESEARCH.md](RESEARCH.md), which also giv
 1. Phase 4: mask handles on the picture.
 2. Phase 5: sound effects made for Cutora, more templates, saving own text styles.
 3. Phase 6: captions with whisper.cpp first, as an optional download.
-4. Phase 9 for Windows earlier than planned, so that Cutora can be installed and tried.
+4. Phase 9: an installer, and code signing so Windows stops warning about an unknown publisher.
 5. Phase 7: Android. iOS can be prepared here, but building and testing it needs a Mac.
 
 ## How it is tested
@@ -71,3 +71,7 @@ A preview copy takes slightly longer to make than the video lasts (9.2 s for 8 s
 ## Not verified yet
 
 Sound through real speakers, microphone recording, full-screen preview, HDR footage, projects longer than a few minutes, computers other than the development laptop. Stabilisation and tracking were tested with generated footage only.
+
+## Changes to bundled libraries
+
+- miniaudio 0.11.22 has one change, marked "Cutora patch" in `third_party/miniaudio/miniaudio.h`. It undid a COM initialisation even when that had failed. On Qt's main thread, where COM is already single-threaded, this ended COM and unloaded the Windows sound DLL, crashing Cutora at start whenever a real sound card was used. `tst_audio realDeviceKeepsCom` crashes without the change.
